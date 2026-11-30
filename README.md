@@ -11,6 +11,16 @@ npm run dev
 
 Puis ouvrir http://localhost:5173. Déplacement : ZQSD, WASD ou flèches. La partie est sauvegardée dans le navigateur (localStorage) toutes les 5 secondes et à la fermeture de l'onglet.
 
+## Règles de pêche
+
+1. On lance ses dés (au départ 2d6). L'appât relance le plus mauvais dé, on garde le meilleur résultat.
+2. Score = somme des dés + bonus de la canne.
+3. Score effectif = score − difficulté de la zone. Il décide de la rareté : commun, peu commun, rare, épique, légendaire.
+4. Le poisson vaut : valeur de sa rareté × multiplicateur de la zone.
+5. On vend, et on achète : améliorer un dé (d4 → d6 → … → d20), ajouter un dé (6 max), canne, appât, bateau (débloque rivière → lac → fleuve → mer → océan).
+
+Tous les chiffres sont dans `src/lib/game/data.ts`. La page `/labo` permet de jouer la boucle sans 3D, de voir les chances par zone et de lancer un joueur automatique pour mesurer le rythme.
+
 ## Commandes
 
 - `npm test` : tests unitaires (Vitest)
@@ -19,5 +29,5 @@ Puis ouvrir http://localhost:5173. Déplacement : ZQSD, WASD ou flèches. La par
 
 ## Organisation
 
-- `src/lib/game/` : logique du jeu, sans 3D (déplacement, sauvegarde, état). C'est ici que viendra le moteur de dés.
+- `src/lib/game/` : logique du jeu, sans 3D (déplacement, sauvegarde, état). dés, progression, simulation d'équilibrage.
 - `src/lib/components/` : scène 3D Threlte et interface.

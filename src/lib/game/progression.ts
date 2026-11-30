@@ -1,0 +1,152 @@
+import {
+	BAITS,
+	BOATS,
+	DIE_FACES,
+	MAX_DICE,
+	RODS,
+	ZONES,
+	addDieCost,
+	upgradeDieCost,
+	type ZoneId
+} from './data';
+import { fish, fishValue, type Catch, type Rng } from './dice';
+import type { Rarity } from './data';
+import type { SaveData } from './save';
+
+/**
+ * Actions du joueur sur la partie. Toutes modifient `state` en place et
+ * renvoient un résultat : l'UI n'a jamais à recalculer les règles.
+ */
+
+export function canFishIn(state: SaveData, zone: ZoneId): boolean {
+	return state.boat >= ZONES[zone].requiredBoat;
+}
+
+export function travel(state: SaveData, zone: ZoneId): boolean {
+	if (!canFishIn(state, zone)) return false;
+	state.zone = zone;
+	return true;
+}
+
+export function castLine(state: SaveData, rng: Rng = Math.random): Catch {
+	const result = fish(state, state.zone, rng);
+	state.inventory[result.fishId] = (state.inventory[result.fishId] ?? 0) + 1;
+	state.journal[result.fishId] = (state.journal[result.fishId] ?? 0) + 1;
+	return result;
+}
+
+export function inventoryValue(inventory: Record<string, number>): number {
+	let total = 0;
+	for (const [id, count] of Object.entries(inventory)) {
+		const [zone, rarity] = id.split(':') as [ZoneId, Rarity];
+		if (ZONES[zone]) total += fishValue(zone, rarity) * count;
+	}
+	return total;
+}
+
+/** Vend tout l'inventaire et renvoie l'argent gagné. */
+export function sellAll(state: SaveData): number {
+	const earned = inventoryValue(state.inventory);
+	state.money += earned;
+	state.inventory = {};
+	return earned;
+}
+
+/** Nombre total de crans d'amélioration des dés depuis le départ (d4 = 0, d6 = 1...). */
+export function faceSteps(dice: number[]): number {
+	return dice.reduce((sum, f) => sum + (DIE_FACES as readonly number[]).indexOf(f), 0);
+}
+
+export type UpgradeId = 'rod' | 'bait' | 'boat' | 'addDie' | 'upgradeDie';
+
+export interface UpgradeOffer {
+	id: UpgradeId;
+	label: string;
+	description: string;
+	/** null si l'amélioration est déjà au maximum. */
+	cost: number | null;
+}
+
+function nextTier<T extends { label: string; cost: number }>(tiers: T[], level: number) {
+	return level + 1 < tiers.length ? tiers[level + 1] : null;
+}
+
+/** Index du dé qu'on améliore : le plus petit qui n'est pas déjà au maximum. */
+function dieToUpgrade(dice: number[]): number {
+	let index = -1;
+	for (let i = 0; i < dice.length; i++) {
+		if (dice[i] === DIE_FACES[DIE_FACES.length - 1]) continue;
+		if (index === -1 || dice[i] < dice[index]) index = i;
+	}
+	return index;
+}
+
+export function upgradeOffers(state: SaveData): UpgradeOffer[] {
+	const rod = nextTier(RODS, state.rod);
+	const bait = nextTier(BAITS, state.bait);
+	const boat = nextTier(BOATS, state.boat);
+	const unlocked = boat ? Object.values(ZONES).find((z) => z.requiredBoat === state.boat + 1) : null;
+	const die = dieToUpgrade(state.dice);
+	const dieFaces = die === -1 ? null : state.dice[die];
+	const nextFaces = dieFaces === null ? null : DIE_FACES[DIE_FACES.indexOf(dieFaces as never) + 1];
+
+	return [
+		{
+			id: 'upgradeDie',
+			label: dieFaces ? `Améliorer un dé (d${dieFaces} → d${nextFaces})` : 'Améliorer un dé',
+			description: 'Le plus petit dé gagne des faces.',
+			cost: die === -1 ? null : upgradeDieCost(faceSteps(state.dice))
+		},
+		{
+			id: 'addDie',
+			label: 'Ajouter un dé (d4)',
+			description: `Un dé de plus à chaque lancer (max ${MAX_DICE}).`,
+			cost: state.dice.length >= MAX_DICE ? null : addDieCost(state.dice.length)
+		},
+		{
+			id: 'rod',
+			label: rod?.label ?? 'Canne au maximum',
+			description: rod ? `+${rod.bonus} au score.` : '',
+			cost: rod?.cost ?? null
+		},
+		{
+			id: 'bait',
+			label: bait?.label ?? 'Appât au maximum',
+			description: bait ? `Relance ${bait.rerolls}× le plus mauvais dé.` : '',
+			cost: bait?.cost ?? null
+		},
+		{
+			id: 'boat',
+			label: boat?.label ?? 'Bateau au maximum',
+			description: unlocked ? `Débloque : ${unlocked.label}.` : '',
+			cost: boat?.cost ?? null
+		}
+	];
+}
+
+/** Achète une amélioration si on en a les moyens. */
+export function buy(state: SaveData, id: UpgradeId): boolean {
+	const offer = upgradeOffers(state).find((o) => o.id === id);
+	if (!offer || offer.cost === null || state.money < offer.cost) return false;
+	state.money -= offer.cost;
+	switch (id) {
+		case 'rod':
+			state.rod++;
+			break;
+		case 'bait':
+			state.bait++;
+			break;
+		case 'boat':
+			state.boat++;
+			break;
+		case 'addDie':
+			state.dice.push(DIE_FACES[0]);
+			break;
+		case 'upgradeDie': {
+			const index = dieToUpgrade(state.dice);
+			state.dice[index] = DIE_FACES[DIE_FACES.indexOf(state.dice[index] as never) + 1];
+			break;
+		}
+	}
+	return true;
+}
