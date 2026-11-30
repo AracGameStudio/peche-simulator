@@ -2,6 +2,8 @@
 
 Jeu de pêche incrémental dans le navigateur (SvelteKit + Threlte). On lance des dés, le score détermine la rareté du poisson, on vend les poissons pour améliorer ses dés et son équipement (canne, appât, bateau) et pêcher des poissons plus rares.
 
+> **Tu débutes ?** Suis le [guide pas à pas](docs/GUIDE-DEBUTANT.md) : compte GitHub, Git Bash, Node.js et test du jeu dans le navigateur. Tout le contexte du projet est dans [CLAUDE.md](CLAUDE.md).
+
 ## Lancer le jeu
 
 ```sh
