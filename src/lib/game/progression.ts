@@ -28,10 +28,16 @@ export function travel(state: SaveData, zone: ZoneId): boolean {
 	return true;
 }
 
-export function castLine(state: SaveData, rng: Rng = Math.random): Catch {
-	const result = fish(state, state.zone, rng);
+/** Ajoute une prise à l'inventaire et au carnet. Renvoie vrai si c'est un nouveau poisson. */
+export function recordCatch(state: SaveData, result: Catch): boolean {
 	state.inventory[result.fishId] = (state.inventory[result.fishId] ?? 0) + 1;
 	state.journal[result.fishId] = (state.journal[result.fishId] ?? 0) + 1;
+	return state.journal[result.fishId] === 1;
+}
+
+export function castLine(state: SaveData, rng: Rng = Math.random): Catch {
+	const result = fish(state, state.zone, rng);
+	recordCatch(state, result);
 	return result;
 }
 

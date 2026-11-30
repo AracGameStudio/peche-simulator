@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-Puis ouvrir http://localhost:5173. Déplacement : ZQSD, WASD ou flèches. La partie est sauvegardée dans le navigateur (localStorage) toutes les 5 secondes et à la fermeture de l'onglet.
+Puis ouvrir http://localhost:5173. Déplacement : ZQSD, WASD ou flèches. Au bout du ponton, le bouton « Pêcher » (ou E / espace) lance la canne : les dés roulent au-dessus de la tête, s'arrêtent quand ça mord, et le poisson s'affiche selon sa rareté. La partie est sauvegardée dans le navigateur (localStorage) toutes les 5 secondes et à la fermeture de l'onglet.
 
 ## Règles de pêche
 

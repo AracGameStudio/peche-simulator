@@ -2,11 +2,13 @@
 	import { T } from '@threlte/core';
 	import type { PerspectiveCamera } from 'three';
 	import Player from './Player.svelte';
-	import { ISLAND_RADIUS, WATER_SIZE } from '$lib/game/world';
+	import DiceOverHead from './DiceOverHead.svelte';
+	import { ISLAND_RADIUS, PIER, WATER_SIZE } from '$lib/game/world';
 	import type { Game } from '$lib/game/game.svelte';
 	import type { Keyboard } from '$lib/game/input.svelte';
+	import type { Fishing } from '$lib/game/fishing.svelte';
 
-	let { game, keyboard }: { game: Game; keyboard: Keyboard } = $props();
+	let { game, keyboard, fishing }: { game: Game; keyboard: Keyboard; fishing: Fishing } = $props();
 
 	// Caméra au-dessus et un peu en arrière du perso, qui le suit.
 	const CAMERA_OFFSET = { y: 14, z: 8 };
@@ -73,10 +75,21 @@
 	</T.Mesh>
 {/each}
 
-<!-- Ponton : c'est là qu'on montera dans le bateau à l'étape 3. -->
-<T.Mesh position={[0, 0.05, ISLAND_RADIUS + 0.8]} castShadow receiveShadow>
-	<T.BoxGeometry args={[1, 0.1, 2.4]} />
-	<T.MeshStandardMaterial color="#a0703c" flatShading />
-</T.Mesh>
+<!-- Ponton : on peut y marcher, et pêcher au bout. -->
+<T.Group position.z={PIER.zEnd - PIER.length / 2 + 0.2}>
+	<T.Mesh position.y={0.05} castShadow receiveShadow>
+		<T.BoxGeometry args={[PIER.width, 0.1, PIER.length]} />
+		<T.MeshStandardMaterial color="#a0703c" flatShading />
+	</T.Mesh>
+	{#each [-1, 1] as side (side)}
+		{#each [-0.9, 0.9] as along (along)}
+			<T.Mesh position={[side * (PIER.width / 2 - 0.08), -0.2, along]}>
+				<T.CylinderGeometry args={[0.07, 0.07, 0.6, 6]} />
+				<T.MeshStandardMaterial color="#6e4a26" flatShading />
+			</T.Mesh>
+		{/each}
+	{/each}
+</T.Group>
 
-<Player {game} {keyboard} />
+<Player {game} {keyboard} {fishing} />
+<DiceOverHead {game} {fishing} />
