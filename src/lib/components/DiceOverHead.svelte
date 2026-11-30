@@ -4,7 +4,7 @@
 	import type { Game } from '$lib/game/game.svelte';
 	import { RARITY_INFO } from '$lib/game/data';
 
-	let { game, fishing }: { game: Game; fishing: Fishing } = $props();
+	let { game, fishing, deckY }: { game: Game; fishing: Fishing; deckY: number } = $props();
 
 	const ROLL_TICK_MS = 70;
 
@@ -29,7 +29,7 @@
 </script>
 
 {#if visible && current}
-	<HTML position={[game.data.player.x, 2.1, game.data.player.z]} center pointerEvents="none" zIndexRange={[10, 0]}>
+	<HTML position={[game.data.player.x, deckY + 2.1, game.data.player.z]} center pointerEvents="none" zIndexRange={[10, 0]}>
 		<div class="over-head">
 			<div class="dice">
 				{#each current.roll.faces as faces, i (i)}

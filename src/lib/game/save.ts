@@ -1,4 +1,5 @@
 import type { Vec2 } from './movement';
+import { spawnPoint } from './world';
 import { STARTING_DICE, ZONE_IDS, DIE_FACES, RODS, BAITS, BOATS, MAX_DICE, type ZoneId } from './data';
 
 export const SAVE_KEY = 'peche-simulator:save';
@@ -26,7 +27,7 @@ export function newGame(): SaveData {
 	return {
 		version: SAVE_VERSION,
 		money: 0,
-		player: { x: 0, z: 0 },
+		player: spawnPoint('riviere'),
 		dice: [...STARTING_DICE],
 		rod: 0,
 		bait: 0,

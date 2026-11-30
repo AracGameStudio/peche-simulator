@@ -1,19 +1,30 @@
 <script lang="ts">
 	/**
-	 * Labo d'équilibrage : on joue la boucle de pêche sans 3D, sur une partie
-	 * jetable (jamais sauvegardée), pour sentir le rythme et ajuster data.ts.
+	 * Labo d'équilibrage : on joue la boucle de pêche sans 3D, sur la même
+	 * sauvegarde que le jeu. Ce qu'on pêche et achète ici se retrouve dans le jeu.
 	 */
+	import { onMount } from 'svelte';
 	import { RARITIES, RARITY_INFO, ZONES, ZONE_IDS, RODS, BAITS, BOATS, type ZoneId } from '$lib/game/data';
 	import { rarityOdds, type Catch } from '$lib/game/dice';
-	import { buy, canFishIn, castLine, inventoryValue, sellAll, travel, upgradeOffers } from '$lib/game/progression';
-	import { newGame, type SaveData } from '$lib/game/save';
+	import { buy, canFishIn, castLine, inventoryValue, sellAll, travel, upgradeOffers, type UpgradeId } from '$lib/game/progression';
 	import { simulate, type Milestone } from '$lib/game/simulate';
+	import { Game } from '$lib/game/game.svelte';
 
-	let game = $state<SaveData>(newGame());
+	const store = new Game();
+	const game = $derived(store.data);
 	let last = $state<Catch | null>(null);
 	let casts = $state(0);
 	let autoSell = $state(true);
 	let milestones = $state<Milestone[]>([]);
+
+	onMount(() => {
+		store.load();
+		store.startAutosave();
+		return () => {
+			store.stopAutosave();
+			store.save();
+		};
+	});
 
 	const offers = $derived(upgradeOffers(game));
 	const pending = $derived(inventoryValue(game.inventory));
@@ -23,20 +34,35 @@
 		return ZONE_IDS.map((zone) => ({ zone, ...rarityOdds(loadout, zone, 4000) }));
 	});
 
-	function cast() {
-		last = castLine(game);
-		casts++;
-		if (autoSell) sellAll(game);
+	/** Toute action qui change la partie est sauvegardée tout de suite. */
+	function act(change: () => void) {
+		change();
+		store.save();
 	}
 
+	function cast() {
+		act(() => {
+			last = castLine(game);
+			casts++;
+			if (autoSell) sellAll(game);
+		});
+	}
+
+	const purchase = (id: UpgradeId) => act(() => buy(game, id));
+	const go = (zone: ZoneId) => act(() => travel(game, zone));
+	const cheat = (amount: number) => act(() => (game.money += amount));
+
 	function reset() {
-		game = newGame();
+		if (!confirm('Effacer la sauvegarde (jeu et labo) et recommencer ?')) return;
+		store.reset();
 		last = null;
 		casts = 0;
 	}
 
 	const pct = (p: number) => (p === 0 ? '·' : p < 0.001 ? '<0,1 %' : `${(p * 100).toFixed(1)} %`);
 	const money = (n: number) => Math.floor(n).toLocaleString('fr-FR');
+	const formatTime = (timestamp: number) =>
+		new Date(timestamp).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
 	function onkeydown(e: KeyboardEvent) {
 		if (e.code === 'Space') {
@@ -46,12 +72,16 @@
 	}
 </script>
 
-<svelte:window {onkeydown} />
+<svelte:window {onkeydown} onbeforeunload={() => store.save()} />
 
 <div class="labo">
 	<header>
 		<h1>Labo de pêche</h1>
-		<p>Partie de test, non sauvegardée. Espace pour pêcher. Les valeurs se règlent dans <code>src/lib/game/data.ts</code>.</p>
+		<p>
+			Même sauvegarde que le jeu : ce que tu pêches et achètes ici te suit dans le jeu.
+			{store.lastSavedAt ? `Sauvegardé à ${formatTime(store.lastSavedAt)}.` : ''}
+			Espace pour pêcher. Les valeurs se règlent dans <code>src/lib/game/data.ts</code>.
+		</p>
 		<a href="/">← Retour au jeu</a>
 	</header>
 
@@ -100,7 +130,7 @@
 		<div class="row">
 			<label><input type="checkbox" bind:checked={autoSell} /> Vendre automatiquement</label>
 			{#if !autoSell}
-				<button onclick={() => sellAll(game)} disabled={pending === 0}>Vendre ({money(pending)} 🪙)</button>
+				<button onclick={() => act(() => sellAll(game))} disabled={pending === 0}>Vendre ({money(pending)} 🪙)</button>
 			{/if}
 		</div>
 	</section>
@@ -108,7 +138,7 @@
 	<section class="card">
 		<h2>Boutique</h2>
 		{#each offers as offer (offer.id)}
-			<button class="offer" disabled={offer.cost === null || game.money < offer.cost} onclick={() => buy(game, offer.id)}>
+			<button class="offer" disabled={offer.cost === null || game.money < offer.cost} onclick={() => purchase(offer.id)}>
 				<span><strong>{offer.label}</strong><small>{offer.description}</small></span>
 				<span>{offer.cost === null ? 'MAX' : `🪙 ${money(offer.cost)}`}</span>
 			</button>
@@ -134,7 +164,7 @@
 						<td>🪙 {row.averageValue.toFixed(1)}</td>
 						<td>
 							{#if row.zone === game.zone}ici
-							{:else if canFishIn(game, row.zone)}<button onclick={() => travel(game, row.zone as ZoneId)}>Y aller</button>
+							{:else if canFishIn(game, row.zone)}<button onclick={() => go(row.zone)}>Y aller</button>
 							{:else}🔒 {BOATS[ZONES[row.zone].requiredBoat].label}{/if}
 						</td>
 					</tr>
@@ -164,13 +194,14 @@
 
 	<section class="card">
 		<h2>Outils</h2>
+		<p class="hint">La triche et « Recommencer » touchent aussi la partie du jeu.</p>
 		<div class="row">
-			<button onclick={() => (game.money += 1000)}>+1 000 🪙</button>
-			<button onclick={() => (game.money += 100000)}>+100 000 🪙</button>
+			<button onclick={() => cheat(1000)}>Triche : +1 000 🪙</button>
+			<button onclick={() => cheat(100000)}>Triche : +100 000 🪙</button>
 			<button onclick={reset}>Recommencer</button>
 		</div>
 		<h3>Joueur automatique (1 000 lancers)</h3>
-		<p class="hint">Pêche, vend, achète toujours l'amélioration la moins chère et va dans la zone la plus rentable.</p>
+		<p class="hint">Sur une partie à part, sans toucher à ta sauvegarde. Pêche, vend, achète toujours l'amélioration la moins chère et va dans la zone la plus rentable.</p>
 		<button onclick={() => (milestones = simulate(1000).milestones.filter((m) => !m.event.startsWith('dés')))}>Lancer la simulation</button>
 		{#if milestones.length}
 			<ol class="milestones">

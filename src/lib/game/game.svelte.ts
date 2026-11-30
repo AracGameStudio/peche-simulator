@@ -1,4 +1,6 @@
 import { loadFromStorage, newGame, writeToStorage, clearStorage, type SaveData } from './save';
+import { onDeck } from './movement';
+import { MAPS, spawnPoint } from './world';
 
 const AUTOSAVE_MS = 5000;
 
@@ -10,6 +12,8 @@ export class Game {
 
 	load() {
 		this.data = loadFromStorage();
+		// Une ancienne sauvegarde peut placer le perso hors du bateau (ex. sur l'ancien ponton).
+		if (!onDeck(this.data.player, MAPS[this.data.zone].deck)) this.data.player = spawnPoint(this.data.zone);
 		this.lastSavedAt = this.data.savedAt || null;
 	}
 
@@ -20,6 +24,7 @@ export class Game {
 	reset() {
 		clearStorage();
 		this.data = newGame();
+		this.data.player = spawnPoint(this.data.zone);
 		this.lastSavedAt = null;
 	}
 

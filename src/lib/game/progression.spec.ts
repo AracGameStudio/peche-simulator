@@ -3,6 +3,7 @@ import { buy, castLine, inventoryValue, sellAll, travel, upgradeOffers } from '.
 import { newGame } from './save';
 import { BOATS, RODS, ZONES, addDieCost } from './data';
 import { simulate } from './simulate';
+import { spawnPoint } from './world';
 
 describe('castLine and selling', () => {
 	it('adds the catch to the inventory and journal, then sells it', () => {
@@ -49,6 +50,14 @@ describe('buy', () => {
 		buy(state, 'addDie');
 		expect(state.dice).toEqual([8, 8, 4]);
 		expect(before - state.money).toBe(cost);
+	});
+
+	it('buying a boat takes you to the zone it unlocks, on its deck', () => {
+		const state = newGame();
+		state.money = BOATS[1].cost;
+		expect(buy(state, 'boat')).toBe(true);
+		expect(state.zone).toBe('lac');
+		expect(state.player).toEqual(spawnPoint('lac'));
 	});
 
 	it('stops at max level', () => {
