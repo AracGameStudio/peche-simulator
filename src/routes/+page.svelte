@@ -6,20 +6,20 @@
 	import { Game } from '$lib/game/game.svelte';
 	import { Keyboard } from '$lib/game/input.svelte';
 	import { Fishing } from '$lib/game/fishing.svelte';
-	import { distance } from '$lib/game/movement';
-	import { FISHING_RANGE, FISHING_SPOT } from '$lib/game/world';
+	import { canFishFrom } from '$lib/game/movement';
+	import { MAPS } from '$lib/game/world';
 
 	const game = new Game();
 	const keyboard = new Keyboard();
 	const fishing = new Fishing();
 
-	const nearSpot = $derived(distance(game.data.player, FISHING_SPOT) <= FISHING_RANGE);
+	const nearSpot = $derived(canFishFrom(game.data.player, MAPS[game.data.zone].deck));
 
 	function fish() {
 		if (nearSpot) fishing.start(game);
 	}
 
-	// On range le résultat dès qu'on quitte le ponton.
+	// On range le résultat dès qu'on quitte le bastingage.
 	$effect(() => {
 		if (!nearSpot) fishing.dismiss();
 	});

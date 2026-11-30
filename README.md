@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-Puis ouvrir http://localhost:5173. Déplacement : ZQSD, WASD ou flèches. Au bout du ponton, le bouton « Pêcher » (ou E / espace) lance la canne : les dés roulent au-dessus de la tête, s'arrêtent quand ça mord, et le poisson s'affiche selon sa rareté. La partie est sauvegardée dans le navigateur (localStorage) toutes les 5 secondes et à la fermeture de l'onglet.
+Puis ouvrir http://localhost:5173. Déplacement : ZQSD, WASD ou flèches. Le perso est sur son bateau. Près du bastingage (bande jaune), le bouton « Pêcher » (ou E / espace) lance la canne : les dés roulent au-dessus de la tête, s'arrêtent quand ça mord, et le poisson s'affiche selon sa rareté. La partie est sauvegardée dans le navigateur (localStorage) toutes les 5 secondes et à la fermeture de l'onglet.
 
 ## Règles de pêche
 
@@ -17,9 +17,9 @@ Puis ouvrir http://localhost:5173. Déplacement : ZQSD, WASD ou flèches. Au bou
 2. Score = somme des dés + bonus de la canne.
 3. Score effectif = score − difficulté de la zone. Il décide de la rareté : commun, peu commun, rare, épique, légendaire.
 4. Le poisson vaut : valeur de sa rareté × multiplicateur de la zone.
-5. On vend, et on achète : améliorer un dé (d4 → d6 → … → d20), ajouter un dé (6 max), canne, appât, bateau (débloque rivière → lac → fleuve → mer → océan).
+5. On vend, et on achète : améliorer un dé (d4 → d6 → … → d20), ajouter un dé (6 max), canne, appât, bateau (débloque rivière → lac → fleuve → mer → océan). Chaque zone a sa carte et son bateau : barque sur la rivière, bateau à moteur sur le lac, péniche sur le fleuve, cargo en mer, chalutier hauturier sur l'océan. Acheter un bateau emmène directement dans la nouvelle zone.
 
-Tous les chiffres sont dans `src/lib/game/data.ts`. La page `/labo` permet de jouer la boucle sans 3D, de voir les chances par zone et de lancer un joueur automatique pour mesurer le rythme.
+Tous les chiffres sont dans `src/lib/game/data.ts`. La page `/labo` (qui sert aussi de boutique pour l'instant) partage la sauvegarde du jeu et permet de jouer la boucle sans 3D, de voir les chances par zone et de lancer un joueur automatique pour mesurer le rythme.
 
 ## Commandes
 

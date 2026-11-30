@@ -1,8 +1,9 @@
 <script lang="ts">
 	import type { Game } from '$lib/game/game.svelte';
 	import type { Fishing } from '$lib/game/fishing.svelte';
-	import { RARITY_INFO, ZONES } from '$lib/game/data';
-	import { inventoryValue, sellAll } from '$lib/game/progression';
+	import { RARITY_INFO, ZONES, ZONE_IDS, type ZoneId } from '$lib/game/data';
+	import { canFishIn, inventoryValue, sellAll, travel } from '$lib/game/progression';
+	import { MAPS } from '$lib/game/world';
 
 	let { game, fishing, nearSpot, onfish }: { game: Game; fishing: Fishing; nearSpot: boolean; onfish: () => void } =
 		$props();
@@ -20,6 +21,29 @@
 		game.save();
 	}
 
+	const unlockedZones = $derived(ZONE_IDS.filter((z) => canFishIn(game.data, z)));
+
+	function go(zone: ZoneId) {
+		if (fishing.busy) return;
+		fishing.dismiss();
+		travel(game.data, zone);
+		game.save();
+	}
+
+	// Carton de titre à chaque arrivée dans une zone.
+	let arrival = $state<ZoneId | null>(null);
+	let lastZone: ZoneId | null = null;
+	$effect(() => {
+		const zone = game.data.zone;
+		if (lastZone !== null && zone !== lastZone) {
+			arrival = zone;
+			const id = setTimeout(() => (arrival = null), 2500);
+			lastZone = zone;
+			return () => clearTimeout(id);
+		}
+		lastZone = zone;
+	});
+
 	function reset() {
 		if (confirm('Effacer la sauvegarde et recommencer ?')) game.reset();
 	}
@@ -32,6 +56,25 @@
 			<button onclick={sell}>Vendre {fishCount} poisson{fishCount > 1 ? 's' : ''} (+{money(pending)} 🪙)</button>
 		{/if}
 	</div>
+	{#if unlockedZones.length > 1}
+		<nav class="zones" aria-label="Zones de pêche">
+			{#each unlockedZones as zone (zone)}
+				<button class:current={zone === game.data.zone} disabled={fishing.busy} onclick={() => go(zone)}>
+					{ZONES[zone].label}
+				</button>
+			{/each}
+		</nav>
+	{/if}
+
+	{#key arrival}
+		{#if arrival}
+			<div class="arrival">
+				<div class="arrival-zone">{ZONES[arrival].label}</div>
+				<div class="arrival-boat">à bord : {MAPS[arrival].boatName}</div>
+			</div>
+		{/if}
+	{/key}
+
 	<div class="save">
 		{game.lastSavedAt ? `Sauvegardé à ${formatTime(game.lastSavedAt)}` : 'Pas encore sauvegardé'}
 		<button onclick={() => game.save()}>Sauvegarder</button>
@@ -56,7 +99,8 @@
 			<button class="fish-button" onclick={onfish}>🎣 Pêcher <kbd>E</kbd></button>
 		{/if}
 		<div class="help">
-			Se déplacer : ZQSD / WASD / flèches{#if !nearSpot} · Va au bout du ponton pour pêcher{/if} · <a href="/labo">Labo</a>
+			{ZONES[game.data.zone].label} · {MAPS[game.data.zone].boatName} · ZQSD / WASD / flèches{#if !nearSpot}
+				· Approche-toi de la bande jaune pour pêcher{/if} · <a href="/labo">Labo (boutique)</a>
 		</div>
 	</div>
 </div>
@@ -90,6 +134,56 @@
 		gap: 8px;
 		align-items: center;
 		font-size: 0.85rem;
+	}
+	.zones {
+		position: absolute;
+		top: 64px;
+		left: 50%;
+		transform: translateX(-50%);
+		display: flex;
+		gap: 6px;
+		flex-wrap: wrap;
+		justify-content: center;
+		max-width: 50vw;
+	}
+	.zones button.current {
+		background: #f0c040;
+		font-weight: 700;
+	}
+	.zones button:disabled {
+		opacity: 0.6;
+		cursor: default;
+	}
+	.arrival {
+		position: absolute;
+		top: 38%;
+		left: 50%;
+		transform: translate(-50%, -50%);
+		text-align: center;
+		animation: arrival 2.5s ease-in-out forwards;
+	}
+	.arrival-zone {
+		font-size: 3rem;
+		font-weight: 900;
+		letter-spacing: 0.04em;
+	}
+	.arrival-boat {
+		font-size: 1.1rem;
+		opacity: 0.9;
+	}
+	@keyframes arrival {
+		0% {
+			opacity: 0;
+			transform: translate(-50%, -40%);
+		}
+		15%,
+		75% {
+			opacity: 1;
+			transform: translate(-50%, -50%);
+		}
+		100% {
+			opacity: 0;
+		}
 	}
 	.catch {
 		position: absolute;

@@ -3,13 +3,20 @@
 	import type { BufferGeometry } from 'three';
 	import { Vector3 } from 'three';
 	import { facingAngle, inputDirection, step } from '$lib/game/movement';
-	import { CAST_DISTANCE, PLAYER_SPEED } from '$lib/game/world';
+	import { CAST_DISTANCE, MAPS, PLAYER_SPEED } from '$lib/game/world';
 	import { RARITY_INFO } from '$lib/game/data';
 	import type { Game } from '$lib/game/game.svelte';
 	import type { Keyboard } from '$lib/game/input.svelte';
 	import type { Fishing } from '$lib/game/fishing.svelte';
 
-	let { game, keyboard, fishing }: { game: Game; keyboard: Keyboard; fishing: Fishing } = $props();
+	let {
+		game,
+		keyboard,
+		fishing,
+		deckY
+	}: { game: Game; keyboard: Keyboard; fishing: Fishing; deckY: number } = $props();
+
+	const deck = $derived(MAPS[game.data.zone].deck);
 
 	const ROD_LENGTH = 1.6;
 	const HAND = { x: 0.32, y: 0.75, z: 0.1 };
@@ -45,13 +52,14 @@
 	const rodTip = $derived(
 		new Vector3(
 			player.x + HAND.x,
-			HAND.y + Math.cos(rodAngle) * ROD_LENGTH,
+			deckY + HAND.y + Math.cos(rodAngle) * ROD_LENGTH,
 			player.z + HAND.z + Math.sin(rodAngle) * ROD_LENGTH
 		)
 	);
 
 	/** Position du bouchon selon la phase. */
 	const bobber = $derived.by(() => {
+		// L'eau est à y = 0, le pont à y = deckY.
 		const target = new Vector3(player.x + HAND.x, 0.02, player.z + CAST_DISTANCE);
 		switch (phase) {
 			case 'casting': {
@@ -88,10 +96,13 @@
 		const angle = facingAngle(direction);
 		if (angle === null) {
 			bob = 0;
+			// Si on arrive d'une autre carte, on se remet sur le pont.
+			const clamped = step(game.data.player, keyboard.state, PLAYER_SPEED, delta, deck);
+			if (clamped.x !== player.x || clamped.z !== player.z) game.data.player = clamped;
 		} else {
 			rotation = angle;
 			bob += delta * 12;
-			game.data.player = step(game.data.player, keyboard.state, PLAYER_SPEED, delta);
+			game.data.player = step(game.data.player, keyboard.state, PLAYER_SPEED, delta, deck);
 		}
 
 		lineGeometry?.setFromPoints([rodTip, bobber]);
@@ -105,7 +116,7 @@
 </script>
 
 <!-- Perso provisoire : formes simples, remplacées par un modèle low-poly à l'étape 4. -->
-<T.Group position={[player.x, Math.abs(Math.sin(bob)) * 0.08, player.z]} rotation.y={rotation}>
+<T.Group position={[player.x, deckY + Math.abs(Math.sin(bob)) * 0.08, player.z]} rotation.y={rotation}>
 	<T.Mesh position.y={0.55} castShadow>
 		<T.CapsuleGeometry args={[0.3, 0.5, 4, 8]} />
 		<T.MeshStandardMaterial color="#3b7d3a" flatShading />

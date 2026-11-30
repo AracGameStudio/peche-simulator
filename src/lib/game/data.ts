@@ -142,13 +142,16 @@ export const BAITS: (EquipmentTier & { rerolls: number })[] = [
 	{ label: 'Leurre doré', cost: 30000, rerolls: 4 }
 ];
 
-/** Bateau : son niveau débloque les zones (voir Zone.requiredBoat). */
+/**
+ * Bateau : son niveau débloque les zones (voir Zone.requiredBoat).
+ * Acheter un bateau emmène dans la zone qu'il débloque, avec sa propre carte.
+ */
 export const BOATS: EquipmentTier[] = [
 	{ label: 'Barque', cost: 0 },
-	{ label: 'Canot', cost: 100 },
-	{ label: 'Chaloupe', cost: 1000 },
-	{ label: 'Chalutier', cost: 8000 },
-	{ label: 'Navire hauturier', cost: 60000 }
+	{ label: 'Bateau à moteur', cost: 100 },
+	{ label: 'Péniche', cost: 1000 },
+	{ label: 'Cargo', cost: 8000 },
+	{ label: 'Chalutier hauturier', cost: 60000 }
 ];
 
 /** Prix pour ajouter un dé (d4) : dépend du nombre de dés déjà possédés. */

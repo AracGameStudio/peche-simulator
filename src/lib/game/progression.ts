@@ -12,6 +12,7 @@ import {
 import { fish, fishValue, type Catch, type Rng } from './dice';
 import type { Rarity } from './data';
 import type { SaveData } from './save';
+import { spawnPoint } from './world';
 
 /**
  * Actions du joueur sur la partie. Toutes modifient `state` en place et
@@ -22,9 +23,13 @@ export function canFishIn(state: SaveData, zone: ZoneId): boolean {
 	return state.boat >= ZONES[zone].requiredBoat;
 }
 
+/** Change de zone : nouvelle carte, et le perso réapparaît au milieu du pont. */
 export function travel(state: SaveData, zone: ZoneId): boolean {
 	if (!canFishIn(state, zone)) return false;
-	state.zone = zone;
+	if (state.zone !== zone) {
+		state.zone = zone;
+		state.player = spawnPoint(zone);
+	}
 	return true;
 }
 
@@ -142,9 +147,13 @@ export function buy(state: SaveData, id: UpgradeId): boolean {
 		case 'bait':
 			state.bait++;
 			break;
-		case 'boat':
+		case 'boat': {
 			state.boat++;
+			// Nouveau bateau : on part tout de suite dans la zone qu'il débloque.
+			const unlocked = Object.values(ZONES).find((z) => z.requiredBoat === state.boat);
+			if (unlocked) travel(state, unlocked.id);
 			break;
+		}
 		case 'addDie':
 			state.dice.push(DIE_FACES[0]);
 			break;

@@ -1,4 +1,5 @@
-import { PIER, WALKABLE_RADIUS } from './world';
+import type { Deck } from './world';
+import { FISHING_REACH } from './world';
 
 export interface Vec2 {
 	x: number;
@@ -21,70 +22,35 @@ export function inputDirection(input: MoveInput): Vec2 {
 	return { x: x / length, z: z / length };
 }
 
-/** Garde un point à l'intérieur d'un disque centré sur l'origine. */
-export function clampToDisc(position: Vec2, radius: number): Vec2 {
-	const distance = Math.hypot(position.x, position.z);
-	if (distance <= radius) return position;
-	const scale = radius / distance;
-	return { x: position.x * scale, z: position.z * scale };
+export function onDeck(p: Vec2, deck: Deck): boolean {
+	return p.x >= deck.xMin && p.x <= deck.xMax && p.z >= deck.zMin && p.z <= deck.zMax;
 }
 
-export function onIsland(p: Vec2, radius = WALKABLE_RADIUS): boolean {
-	return Math.hypot(p.x, p.z) <= radius;
-}
-
-export function onPier(p: Vec2): boolean {
-	return Math.abs(p.x) <= PIER.halfWidth && p.z >= PIER.zStart && p.z <= PIER.zEnd;
-}
-
-function clampToPier(p: Vec2): Vec2 {
+/** Ramène un point sur le pont. Le long d'un bord, le perso glisse naturellement. */
+export function clampToDeck(p: Vec2, deck: Deck): Vec2 {
 	return {
-		x: Math.min(PIER.halfWidth, Math.max(-PIER.halfWidth, p.x)),
-		z: Math.min(PIER.zEnd, Math.max(PIER.zStart, p.z))
+		x: Math.min(deck.xMax, Math.max(deck.xMin, p.x)),
+		z: Math.min(deck.zMax, Math.max(deck.zMin, p.z))
 	};
 }
 
-export function isWalkable(p: Vec2, radius = WALKABLE_RADIUS): boolean {
-	return onIsland(p, radius) || onPier(p);
+/** Avance le perso d'un pas de temps sans quitter le pont. */
+export function step(position: Vec2, input: MoveInput, speed: number, deltaSeconds: number, deck: Deck): Vec2 {
+	const direction = inputDirection(input);
+	if (direction.x === 0 && direction.z === 0) return clampToDeck(position, deck);
+	return clampToDeck(
+		{ x: position.x + direction.x * speed * deltaSeconds, z: position.z + direction.z * speed * deltaSeconds },
+		deck
+	);
 }
 
-/**
- * Avance le perso d'un pas de temps sur l'île ou le ponton. S'il bute contre
- * un bord, il glisse le long (on essaie l'axe x seul, puis z seul).
- */
-export function step(
-	position: Vec2,
-	input: MoveInput,
-	speed: number,
-	deltaSeconds: number,
-	walkableRadius = WALKABLE_RADIUS
-): Vec2 {
-	const direction = inputDirection(input);
-	const dx = direction.x * speed * deltaSeconds;
-	const dz = direction.z * speed * deltaSeconds;
-	if (dx === 0 && dz === 0) return position;
-
-	const candidates: Vec2[] = [
-		{ x: position.x + dx, z: position.z + dz },
-		{ x: position.x + dx, z: position.z },
-		{ x: position.x, z: position.z + dz }
-	];
-	for (const candidate of candidates) {
-		const moved = candidate.x !== position.x || candidate.z !== position.z;
-		if (moved && isWalkable(candidate, walkableRadius)) return candidate;
-	}
-	// Sur l'île, on se colle au bord plutôt que de rester à quelques centimètres.
-	if (onIsland(position, walkableRadius)) return clampToDisc(candidates[0], walkableRadius);
-	if (onPier(position)) return clampToPier(candidates[0]);
-	return position;
+/** On pêche depuis le bastingage côté +z (face à la caméra). */
+export function canFishFrom(p: Vec2, deck: Deck): boolean {
+	return onDeck(p, deck) && deck.zMax - p.z <= FISHING_REACH;
 }
 
 /** Angle (rotation Y) pour que le perso regarde dans la direction du mouvement. */
 export function facingAngle(direction: Vec2): number | null {
 	if (direction.x === 0 && direction.z === 0) return null;
 	return Math.atan2(direction.x, direction.z);
-}
-
-export function distance(a: Vec2, b: Vec2): number {
-	return Math.hypot(a.x - b.x, a.z - b.z);
 }
