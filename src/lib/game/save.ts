@@ -1,46 +1,98 @@
 import type { Vec2 } from './movement';
+import { STARTING_DICE, ZONE_IDS, DIE_FACES, RODS, BAITS, BOATS, MAX_DICE, type ZoneId } from './data';
 
 export const SAVE_KEY = 'peche-simulator:save';
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 /** Tout ce qui doit survivre à un rechargement de page. */
 export interface SaveData {
 	version: number;
 	money: number;
 	player: Vec2;
+	/** Nombre de faces de chaque dé possédé. */
+	dice: number[];
+	rod: number;
+	bait: number;
+	boat: number;
+	zone: ZoneId;
+	/** Poissons pas encore vendus, par identifiant (zone:rareté). */
+	inventory: Record<string, number>;
+	/** Total pêché depuis le début, par poisson : sert de carnet de pêche. */
+	journal: Record<string, number>;
 	savedAt: number;
 }
 
 export function newGame(): SaveData {
-	return { version: SAVE_VERSION, money: 0, player: { x: 0, z: 0 }, savedAt: 0 };
+	return {
+		version: SAVE_VERSION,
+		money: 0,
+		player: { x: 0, z: 0 },
+		dice: [...STARTING_DICE],
+		rod: 0,
+		bait: 0,
+		boat: 0,
+		zone: 'riviere',
+		inventory: {},
+		journal: {},
+		savedAt: 0
+	};
 }
 
-function isFiniteNumber(value: unknown): value is number {
-	return typeof value === 'number' && Number.isFinite(value);
+const isFiniteNumber = (value: unknown): value is number =>
+	typeof value === 'number' && Number.isFinite(value);
+
+const isLevel = (value: unknown, max: number): value is number =>
+	Number.isInteger(value) && (value as number) >= 0 && (value as number) <= max;
+
+function parseCounts(value: unknown): Record<string, number> {
+	if (!value || typeof value !== 'object') return {};
+	const result: Record<string, number> = {};
+	for (const [key, count] of Object.entries(value)) {
+		if (Number.isInteger(count) && count > 0) result[key] = count;
+	}
+	return result;
+}
+
+function parseDice(value: unknown): number[] {
+	if (!Array.isArray(value) || value.length === 0 || value.length > MAX_DICE) return [...STARTING_DICE];
+	if (!value.every((f) => (DIE_FACES as readonly number[]).includes(f))) return [...STARTING_DICE];
+	return [...value];
 }
 
 /** Lit une sauvegarde brute ; renvoie une nouvelle partie si elle est absente ou corrompue. */
 export function parseSave(raw: string | null): SaveData {
 	if (!raw) return newGame();
+	let data: Record<string, unknown>;
 	try {
-		const data = JSON.parse(raw) as Partial<SaveData>;
-		if (
-			data.version !== SAVE_VERSION ||
-			!isFiniteNumber(data.money) ||
-			!isFiniteNumber(data.player?.x) ||
-			!isFiniteNumber(data.player?.z)
-		) {
-			return newGame();
-		}
-		return {
-			version: SAVE_VERSION,
-			money: data.money,
-			player: { x: data.player.x, z: data.player.z },
-			savedAt: isFiniteNumber(data.savedAt) ? data.savedAt : 0
-		};
+		data = JSON.parse(raw);
 	} catch {
 		return newGame();
 	}
+	if (!data || typeof data !== 'object') return newGame();
+	if (data.version !== 1 && data.version !== SAVE_VERSION) return newGame();
+
+	const player = data.player as Partial<Vec2> | undefined;
+	if (!isFiniteNumber(data.money) || !isFiniteNumber(player?.x) || !isFiniteNumber(player?.z)) {
+		return newGame();
+	}
+
+	// Les champs absents (sauvegarde v1) ou invalides reprennent leur valeur de départ.
+	const fresh = newGame();
+	const boat = isLevel(data.boat, BOATS.length - 1) ? data.boat : fresh.boat;
+	const zone = (ZONE_IDS as readonly unknown[]).includes(data.zone) ? (data.zone as ZoneId) : fresh.zone;
+	return {
+		version: SAVE_VERSION,
+		money: Math.max(0, data.money),
+		player: { x: player.x, z: player.z },
+		dice: parseDice(data.dice),
+		rod: isLevel(data.rod, RODS.length - 1) ? data.rod : fresh.rod,
+		bait: isLevel(data.bait, BAITS.length - 1) ? data.bait : fresh.bait,
+		boat,
+		zone,
+		inventory: parseCounts(data.inventory),
+		journal: parseCounts(data.journal),
+		savedAt: isFiniteNumber(data.savedAt) ? data.savedAt : 0
+	};
 }
 
 export function serializeSave(data: SaveData, now = Date.now()): string {

@@ -18,7 +18,7 @@
 		<button onclick={() => game.save()}>Sauvegarder</button>
 		<button onclick={reset}>Nouvelle partie</button>
 	</div>
-	<div class="help">Se déplacer : ZQSD / WASD / flèches</div>
+	<div class="help">Se déplacer : ZQSD / WASD / flèches · <a href="/labo">Labo de pêche</a></div>
 </div>
 
 <style>
@@ -52,6 +52,10 @@
 		transform: translateX(-50%);
 		font-size: 0.9rem;
 		opacity: 0.85;
+	}
+	.help a {
+		color: #fff;
+		pointer-events: auto;
 	}
 	button {
 		pointer-events: auto;

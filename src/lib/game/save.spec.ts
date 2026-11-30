@@ -31,8 +31,35 @@ describe('parseSave', () => {
 		expect(parseSave(JSON.stringify({ version: 1, money: 'lots' }))).toEqual(newGame());
 	});
 
+	it('migrates a version 1 save, keeping money and position', () => {
+		const v1 = JSON.stringify({ version: 1, money: 12, player: { x: 1, z: 2 }, savedAt: 5 });
+		expect(parseSave(v1)).toEqual({ ...newGame(), money: 12, player: { x: 1, z: 2 }, savedAt: 5 });
+	});
+
+	it('drops invalid equipment and dice', () => {
+		const bad = JSON.stringify({
+			...newGame(),
+			rod: 99,
+			dice: [7, 6],
+			zone: 'lune',
+			inventory: { 'riviere:commun': -2, 'lac:rare': 3 }
+		});
+		const save = parseSave(bad);
+		expect(save.rod).toBe(0);
+		expect(save.dice).toEqual(newGame().dice);
+		expect(save.zone).toBe('riviere');
+		expect(save.inventory).toEqual({ 'lac:rare': 3 });
+	});
+
 	it('round-trips a save', () => {
-		const data = { ...newGame(), money: 42, player: { x: 1.5, z: -2 } };
+		const data = {
+			...newGame(),
+			money: 42,
+			player: { x: 1.5, z: -2 },
+			dice: [8, 6, 4],
+			rod: 2,
+			journal: { 'riviere:rare': 3 }
+		};
 		const restored = parseSave(serializeSave(data, 1000));
 		expect(restored).toEqual({ ...data, savedAt: 1000 });
 	});
