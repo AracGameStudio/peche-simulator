@@ -9,8 +9,8 @@ import {
 	upgradeDieCost,
 	type ZoneId
 } from './data';
-import { fish, fishValue, type Catch, type Rng } from './dice';
-import type { Rarity } from './data';
+import { fish, type Catch, type Rng } from './dice';
+import { SPECIES_BY_ID } from './species';
 import type { SaveData } from './save';
 import { spawnPoint } from './world';
 
@@ -49,8 +49,7 @@ export function castLine(state: SaveData, rng: Rng = Math.random): Catch {
 export function inventoryValue(inventory: Record<string, number>): number {
 	let total = 0;
 	for (const [id, count] of Object.entries(inventory)) {
-		const [zone, rarity] = id.split(':') as [ZoneId, Rarity];
-		if (ZONES[zone]) total += fishValue(zone, rarity) * count;
+		total += (SPECIES_BY_ID[id]?.value ?? 0) * count;
 	}
 	return total;
 }

@@ -9,6 +9,9 @@
 	import { buy, canFishIn, castLine, inventoryValue, sellAll, travel, upgradeOffers, type UpgradeId } from '$lib/game/progression';
 	import { simulate, type Milestone } from '$lib/game/simulate';
 	import { Game } from '$lib/game/game.svelte';
+	import { SPECIES, speciesIn } from '$lib/game/species';
+	import { fishSpriteUrl } from '$lib/game/sprite';
+	import { MAPS } from '$lib/game/world';
 
 	const store = new Game();
 	const game = $derived(store.data);
@@ -112,6 +115,7 @@
 					{#if ZONES[last.zone].difficulty}<small>(−{ZONES[last.zone].difficulty} zone = {last.effectiveScore})</small>{/if}
 				</div>
 				<div class="fish">
+					<img src={fishSpriteUrl(last.species)} alt="" width="64" height="38" />
 					<strong>{last.fishName}</strong>
 					<span class="tag">{RARITY_INFO[last.rarity].label}</span>
 					<span>🪙 {money(last.value)}</span>
@@ -175,21 +179,19 @@
 
 	<section class="card wide">
 		<h2>Carnet de pêche</h2>
-		<table class="journal">
-			<tbody>
-				{#each ZONE_IDS as zone (zone)}
-					<tr>
-						<th>{ZONES[zone].label}</th>
-						{#each RARITIES as r (r)}
-							{@const n = game.journal[`${zone}:${r}`] ?? 0}
-							<td style:color={n ? RARITY_INFO[r].color : undefined} title={n ? `${n} pêché(s)` : ''}>
-								{n ? ZONES[zone].fish[r] : '???'}
-							</td>
-						{/each}
-					</tr>
+		<p class="hint">{Object.keys(game.journal).length} / {SPECIES.length} poissons découverts</p>
+		{#each ZONE_IDS as zone (zone)}
+			<h3>{ZONES[zone].label} <small>· {MAPS[zone].boatName} · {speciesIn(zone).filter((s) => game.journal[s.id]).length}/20</small></h3>
+			<div class="journal">
+				{#each speciesIn(zone) as species (species.id)}
+					{@const n = game.journal[species.id] ?? 0}
+					<div class="entry" class:unknown={!n} style:--rarity={RARITY_INFO[species.rarity].color} title={n ? `${n} pêché(s) · 🪙 ${species.value}` : RARITY_INFO[species.rarity].label}>
+						<img src={fishSpriteUrl(species)} alt="" width="80" height="48" />
+						<span>{n ? species.name : '???'}</span>
+					</div>
 				{/each}
-			</tbody>
-		</table>
+			</div>
+		{/each}
 	</section>
 
 	<section class="card">
@@ -390,8 +392,33 @@
 	td small {
 		color: var(--muted);
 	}
-	.journal td {
+	.journal {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+		gap: 6px;
+		margin-bottom: 12px;
+	}
+	.entry {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 2px;
+		padding: 6px 4px;
+		border-radius: 10px;
+		background: rgba(255, 255, 255, 0.08);
+		border-bottom: 3px solid var(--rarity);
+		font-size: 0.75rem;
+		text-align: center;
+	}
+	.entry.unknown img {
+		filter: brightness(0) opacity(0.35);
+	}
+	.entry.unknown span {
 		color: var(--muted);
+	}
+	h3 small {
+		color: var(--muted);
+		font-weight: 400;
 	}
 	.milestones {
 		max-height: 260px;

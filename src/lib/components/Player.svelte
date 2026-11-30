@@ -4,7 +4,7 @@
 	import { Vector3 } from 'three';
 	import { facingAngle, inputDirection, step } from '$lib/game/movement';
 	import { CAST_DISTANCE, MAPS, PLAYER_SPEED } from '$lib/game/world';
-	import { RARITY_INFO } from '$lib/game/data';
+	import { JUMP_TIME, secondsSinceReveal } from '$lib/game/fishing';
 	import type { Game } from '$lib/game/game.svelte';
 	import type { Keyboard } from '$lib/game/input.svelte';
 	import type { Fishing } from '$lib/game/fishing.svelte';
@@ -28,7 +28,12 @@
 
 	const phase = $derived(fishing.timeline.phase);
 	const progress = $derived(fishing.timeline.progress);
-	const holdingRod = $derived(phase !== 'idle');
+	/** La canne est sortie du lancer jusqu'à ce que le poisson jaillisse. */
+	const holdingRod = $derived(
+		phase === 'casting' || phase === 'waiting' || phase === 'reeling' || (phase === 'result' && secondsSinceReveal(fishing.timeline) < JUMP_TIME * 0.5)
+	);
+	/** Le pingouin brandit sa prise au-dessus de sa tête. */
+	const celebrating = $derived(phase === 'result' && secondsSinceReveal(fishing.timeline) >= JUMP_TIME * 0.8);
 
 	/** Angle de la canne (rotation X) : en arrière, puis fouettée vers l'avant, puis relevée au ferrage. */
 	const rodAngle = $derived.by(() => {
@@ -40,7 +45,7 @@
 			case 'reeling':
 				return 1.1 - progress * 0.9;
 			case 'result':
-				return 0.9; // canne tendue vers l'avant : le poisson pend devant le perso
+				return 0.2; // la canne se relève d'un coup : le poisson jaillit
 			default:
 				return 0.3;
 		}
@@ -112,24 +117,99 @@
 		lineGeometry?.setFromPoints([rodTip, bobber]);
 	});
 
-	const fishColor = $derived(fishing.current ? RARITY_INFO[fishing.current.rarity].color : '#ccc');
+	/** Nageoires : le long du corps, ou levées bien haut pour montrer la prise (avec un petit rebond). */
+	const flipperLift = $derived(celebrating ? 2.6 + Math.sin(time * 9) * 0.12 : Math.sin(bob) * 0.25);
 </script>
 
-<!-- Perso provisoire : formes simples, remplacées par un modèle low-poly à l'étape 4. -->
-<T.Group position={[player.x, deckY + Math.abs(Math.sin(bob)) * 0.08, player.z]} rotation.y={rotation}>
-	<T.Mesh position.y={0.55} castShadow>
-		<T.CapsuleGeometry args={[0.3, 0.5, 4, 8]} />
-		<T.MeshStandardMaterial color="#3b7d3a" flatShading />
+<!-- Le pêcheur : un pingouin en ciré et chapeau de marin jaunes. Il regarde vers +z. -->
+<T.Group position={[player.x, deckY + Math.abs(Math.sin(bob)) * 0.08 + (celebrating ? Math.abs(Math.sin(time * 9)) * 0.06 : 0), player.z]} rotation.y={rotation}>
+	<!-- Pattes -->
+	{#each [-1, 1] as side (side)}
+		<T.Mesh position={[side * 0.15, 0.05, 0.12]} scale={[1, 0.45, 1.5]} castShadow>
+			<T.SphereGeometry args={[0.1, 8, 6]} />
+			<T.MeshStandardMaterial color="#f39c32" flatShading />
+		</T.Mesh>
+	{/each}
+	<!-- Corps noir sous le ciré -->
+	<T.Mesh position.y={0.55} scale={[1, 1.25, 0.95]} castShadow>
+		<T.SphereGeometry args={[0.36, 10, 8]} />
+		<T.MeshStandardMaterial color="#23263a" flatShading />
 	</T.Mesh>
-	<T.Mesh position.y={1.15} castShadow>
-		<T.SphereGeometry args={[0.25, 8, 6]} />
-		<T.MeshStandardMaterial color="#f1c27d" flatShading />
+	<!-- Ciré jaune : un peu évasé en bas -->
+	<T.Mesh position.y={0.42} castShadow>
+		<T.CylinderGeometry args={[0.33, 0.44, 0.58, 10]} />
+		<T.MeshStandardMaterial color="#f5c518" flatShading />
 	</T.Mesh>
-	<!-- Bonnet : indique dans quelle direction regarde le perso. -->
-	<T.Mesh position={[0, 1.3, 0.12]} rotation.x={0.5} castShadow>
-		<T.ConeGeometry args={[0.2, 0.35, 6]} />
-		<T.MeshStandardMaterial color="#c0392b" flatShading />
+	<T.Mesh position.y={0.73} castShadow>
+		<T.SphereGeometry args={[0.335, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2]} />
+		<T.MeshStandardMaterial color="#f5c518" flatShading />
 	</T.Mesh>
+	<!-- Ventre blanc qui dépasse de l'ouverture du ciré, et boutons -->
+	<T.Mesh position={[0, 0.62, 0.27]} scale={[0.7, 1, 0.4]}>
+		<T.SphereGeometry args={[0.2, 8, 6]} />
+		<T.MeshStandardMaterial color="#f4f1ea" flatShading />
+	</T.Mesh>
+	{#each [0.36, 0.24] as y (y)}
+		<T.Mesh position={[0.13, y, 0.37]}>
+			<T.SphereGeometry args={[0.03, 6, 4]} />
+			<T.MeshStandardMaterial color="#2b2b38" />
+		</T.Mesh>
+	{/each}
+	<!-- Nageoires dans les manches jaunes ; pivot à l'épaule -->
+	{#each [-1, 1] as side (side)}
+		<T.Group position={[side * 0.34, 0.78, 0]} rotation.z={side * (0.25 + flipperLift)}>
+			<T.Mesh position.y={-0.2} scale={[0.35, 1, 0.7]} castShadow>
+				<T.SphereGeometry args={[0.2, 8, 6]} />
+				<T.MeshStandardMaterial color="#f5c518" flatShading />
+			</T.Mesh>
+			<T.Mesh position.y={-0.38} scale={[0.3, 0.6, 0.6]}>
+				<T.SphereGeometry args={[0.16, 8, 6]} />
+				<T.MeshStandardMaterial color="#23263a" flatShading />
+			</T.Mesh>
+		</T.Group>
+	{/each}
+	<!-- Tête, un peu levée vers la caméra pour qu'on voie le visage sous le chapeau -->
+	<T.Group position.y={1.08} rotation.x={-0.45}>
+		<T.Mesh castShadow>
+			<T.SphereGeometry args={[0.27, 10, 8]} />
+			<T.MeshStandardMaterial color="#23263a" flatShading />
+		</T.Mesh>
+		<!-- Visage blanc -->
+		<T.Mesh position={[0, -0.03, 0.14]} scale={[1, 0.85, 0.6]}>
+			<T.SphereGeometry args={[0.2, 10, 8]} />
+			<T.MeshStandardMaterial color="#f4f1ea" flatShading />
+		</T.Mesh>
+		<!-- Yeux et reflets -->
+		{#each [-1, 1] as side (side)}
+			<T.Mesh position={[side * 0.09, 0.03, 0.25]}>
+				<T.SphereGeometry args={[0.045, 8, 6]} />
+				<T.MeshStandardMaterial color="#1a1a24" />
+			</T.Mesh>
+			<T.Mesh position={[side * 0.09 + 0.015, 0.05, 0.29]}>
+				<T.SphereGeometry args={[0.014, 6, 4]} />
+				<T.MeshBasicMaterial color="#ffffff" />
+			</T.Mesh>
+			<!-- Joues roses -->
+			<T.Mesh position={[side * 0.15, -0.06, 0.2]} scale={[1, 0.6, 0.4]}>
+				<T.SphereGeometry args={[0.04, 6, 4]} />
+				<T.MeshStandardMaterial color="#f29bb0" />
+			</T.Mesh>
+		{/each}
+		<!-- Bec -->
+		<T.Mesh position={[0, -0.05, 0.3]} rotation.x={Math.PI / 2} scale={[1.3, 1, 0.7]}>
+			<T.ConeGeometry args={[0.06, 0.14, 6]} />
+			<T.MeshStandardMaterial color="#f39c32" flatShading />
+		</T.Mesh>
+		<!-- Chapeau de marin jaune : dôme + large bord, plus long derrière -->
+		<T.Mesh position={[0, 0.12, -0.04]} rotation.x={-0.25} castShadow>
+			<T.SphereGeometry args={[0.24, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2]} />
+			<T.MeshStandardMaterial color="#f5c518" flatShading />
+		</T.Mesh>
+		<T.Mesh position={[0, 0.13, -0.08]} rotation.x={-0.3} scale={[1, 1, 1.2]} castShadow>
+			<T.CylinderGeometry args={[0.31, 0.33, 0.03, 12]} />
+			<T.MeshStandardMaterial color="#f5c518" flatShading />
+		</T.Mesh>
+	</T.Group>
 
 	{#if holdingRod}
 		<!-- Canne : pivote autour de la main. -->
@@ -146,29 +226,14 @@
 	{/if}
 </T.Group>
 
-{#if holdingRod}
+{#if holdingRod && phase !== 'result'}
 	<!-- Fil et bouchon, en coordonnées monde. -->
 	<T.Line>
 		<T.BufferGeometry bind:ref={lineGeometry} />
 		<T.LineBasicMaterial color="#f5f5f5" />
 	</T.Line>
-
-	{#if phase === 'result'}
-		<!-- Le poisson pêché pend au bout du fil, couleur de sa rareté. -->
-		<T.Group position={[bobber.x, bobber.y, bobber.z]} rotation.z={Math.sin(time * 4) * 0.3}>
-			<T.Mesh rotation.z={Math.PI / 2} scale={[1, 0.45, 0.25]} castShadow>
-				<T.SphereGeometry args={[0.3, 8, 6]} />
-				<T.MeshStandardMaterial color={fishColor} flatShading emissive={fishColor} emissiveIntensity={0.25} />
-			</T.Mesh>
-			<T.Mesh position.y={-0.35} rotation.x={Math.PI}>
-				<T.ConeGeometry args={[0.12, 0.2, 4]} />
-				<T.MeshStandardMaterial color={fishColor} flatShading />
-			</T.Mesh>
-		</T.Group>
-	{:else}
-		<T.Mesh position={[bobber.x, bobber.y, bobber.z]}>
-			<T.SphereGeometry args={[0.08, 8, 6]} />
-			<T.MeshStandardMaterial color="#e74c3c" />
-		</T.Mesh>
-	{/if}
+	<T.Mesh position={[bobber.x, bobber.y, bobber.z]}>
+		<T.SphereGeometry args={[0.08, 8, 6]} />
+		<T.MeshStandardMaterial color="#e74c3c" />
+	</T.Mesh>
 {/if}

@@ -1,6 +1,7 @@
 import { recordCatch } from './progression';
 import { fish, type Catch } from './dice';
-import { isBusy, randomWait, timelineAt, type FishingTimeline } from './fishing';
+import { JUMP_TIME, isBusy, randomWait, timelineAt, type FishingTimeline } from './fishing';
+import { playCatchJingle, playSplash, unlockAudio } from './audio';
 import type { Game } from './game.svelte';
 
 /** État de la pêche en cours, avancé à chaque frame par la scène. */
@@ -24,6 +25,7 @@ export class Fishing {
 	 */
 	start(game: Game): boolean {
 		if (this.busy) return false;
+		unlockAudio(); // on est dans un clic ou une touche : le navigateur autorise le son
 		const result = fish(game.data, game.data.zone);
 		this.#game = game;
 		this.#revealed = false;
@@ -40,6 +42,9 @@ export class Fishing {
 		this.#revealed = true;
 		this.isNew = recordCatch(this.#game.data, this.current);
 		this.#game.save();
+		playSplash();
+		const rarity = this.current.rarity;
+		setTimeout(() => playCatchJingle(rarity), JUMP_TIME * 800);
 	}
 
 	update(delta: number) {

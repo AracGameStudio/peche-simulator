@@ -55,3 +55,13 @@ export function timelineAt(elapsed: number, wait: number, diceCount: number): Fi
 export function isBusy(phase: FishingPhase): boolean {
 	return phase === 'casting' || phase === 'waiting' || phase === 'reeling';
 }
+
+/** Durée du saut du poisson hors de l'eau, au début de la phase « résultat ». */
+export const JUMP_TIME = 0.6;
+/** Les dés restent affichés un instant après la prise, puis laissent la place au poisson. */
+export const DICE_LINGER = 0.6;
+
+/** Secondes écoulées depuis la révélation de la prise (0 hors de la phase résultat). */
+export function secondsSinceReveal(timeline: FishingTimeline): number {
+	return timeline.phase === 'result' ? timeline.progress * RESULT_TIME : 0;
+}

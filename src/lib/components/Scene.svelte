@@ -3,6 +3,7 @@
 	import { Color, type PerspectiveCamera } from 'three';
 	import Player from './Player.svelte';
 	import DiceOverHead from './DiceOverHead.svelte';
+	import CatchFx from './CatchFx.svelte';
 	import Boat from './Boat.svelte';
 	import Scenery from './Scenery.svelte';
 	import { MAPS, WATER_SIZE } from '$lib/game/world';
@@ -65,4 +66,5 @@
 	{/key}
 	<Player {game} {keyboard} {fishing} deckY={map.hull.height} />
 	<DiceOverHead {game} {fishing} deckY={map.hull.height} />
+	<CatchFx {game} {fishing} deckY={map.hull.height} />
 </T.Group>

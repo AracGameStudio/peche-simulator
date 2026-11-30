@@ -1,4 +1,5 @@
 import { RARITIES, RARITY_INFO, ZONES, RODS, BAITS, type Rarity, type ZoneId } from './data';
+import { pickSpecies, type Species } from './species';
 
 /** Renvoie un nombre dans [0, 1[. Injectable pour des tests déterministes. */
 export type Rng = () => number;
@@ -50,14 +51,6 @@ export function rarityForScore(effectiveScore: number): Rarity {
 	return result;
 }
 
-export function fishId(zone: ZoneId, rarity: Rarity): string {
-	return `${zone}:${rarity}`;
-}
-
-export function fishValue(zone: ZoneId, rarity: Rarity): number {
-	return RARITY_INFO[rarity].baseValue * ZONES[zone].valueMultiplier;
-}
-
 export interface Loadout {
 	dice: number[];
 	rod: number;
@@ -73,6 +66,7 @@ export interface Catch {
 	effectiveScore: number;
 	zone: ZoneId;
 	rarity: Rarity;
+	species: Species;
 	fishId: string;
 	fishName: string;
 	value: number;
@@ -85,6 +79,7 @@ export function fish(loadout: Loadout, zone: ZoneId, rng: Rng = Math.random): Ca
 	const score = roll.values.reduce((sum, v) => sum + v, 0) + rodBonus;
 	const effectiveScore = score - ZONES[zone].difficulty;
 	const rarity = rarityForScore(effectiveScore);
+	const species = pickSpecies(zone, rarity, rng);
 	return {
 		roll,
 		rodBonus,
@@ -92,9 +87,10 @@ export function fish(loadout: Loadout, zone: ZoneId, rng: Rng = Math.random): Ca
 		effectiveScore,
 		zone,
 		rarity,
-		fishId: fishId(zone, rarity),
-		fishName: ZONES[zone].fish[rarity],
-		value: fishValue(zone, rarity)
+		species,
+		fishId: species.id,
+		fishName: species.name,
+		value: species.value
 	};
 }
 

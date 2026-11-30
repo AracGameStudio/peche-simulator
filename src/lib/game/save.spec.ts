@@ -48,7 +48,7 @@ describe('parseSave', () => {
 		expect(save.rod).toBe(0);
 		expect(save.dice).toEqual(newGame().dice);
 		expect(save.zone).toBe('riviere');
-		expect(save.inventory).toEqual({ 'lac:rare': 3 });
+		expect(save.inventory).toEqual({ 'lac:brochet': 3 });
 	});
 
 	it('round-trips a save', () => {
@@ -58,10 +58,23 @@ describe('parseSave', () => {
 			player: { x: 1.5, z: -2 },
 			dice: [8, 6, 4],
 			rod: 2,
-			journal: { 'riviere:rare': 3 }
+			journal: { 'riviere:truite-fario': 3 }
 		};
 		const restored = parseSave(serializeSave(data, 1000));
 		expect(restored).toEqual({ ...data, savedAt: 1000 });
+	});
+});
+
+describe('fish id migration', () => {
+	it('converts one-fish-per-rarity ids to the first species of that rarity and drops unknown ids', () => {
+		const old = JSON.stringify({
+			...newGame(),
+			inventory: { 'riviere:commun': 2, 'riviere:goujon': 1, 'atlantide:poulpe': 4 },
+			journal: { 'ocean:legendaire': 1 }
+		});
+		const save = parseSave(old);
+		expect(save.inventory).toEqual({ 'riviere:goujon': 3 });
+		expect(save.journal).toEqual({ 'ocean:coelacanthe': 1 });
 	});
 });
 
