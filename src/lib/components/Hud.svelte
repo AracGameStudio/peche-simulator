@@ -6,6 +6,7 @@
 	import { MAPS } from '$lib/game/world';
 	import { fishSpriteUrl } from '$lib/game/sprite';
 	import { captionFor } from '$lib/game/captions';
+	import { RECORD_LABELS, SEX_LABEL, SEX_SYMBOL, formatLength, formatWeight } from '$lib/game/measures';
 	import { JUMP_TIME, secondsSinceReveal } from '$lib/game/fishing';
 	import { isMusicOff, isMuted, setMusicOff, setMuted } from '$lib/game/audio';
 
@@ -14,8 +15,24 @@
 		fishing,
 		nearSpot,
 		onfish,
-		onmenu
-	}: { game: Game; fishing: Fishing; nearSpot: boolean; onfish: () => void; onmenu: () => void } = $props();
+		onmenu,
+		onbook
+	}: {
+		game: Game;
+		fishing: Fishing;
+		nearSpot: boolean;
+		onfish: () => void;
+		onmenu: () => void;
+		onbook: () => void;
+	} = $props();
+
+	// Confettis du record : positions et couleurs fixes, l'animation fait le reste.
+	const CONFETTI = Array.from({ length: 28 }, (_, i) => ({
+		x: (i * 37) % 100,
+		delay: (i % 7) * 0.06,
+		color: ['#f5c518', '#e74c3c', '#3a8fd6', '#5cb85c', '#a35cd6', '#ff8fb1'][i % 6],
+		rotate: (i * 47) % 360
+	}));
 
 	const formatTime = (timestamp: number) =>
 		new Date(timestamp).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -99,6 +116,7 @@
 
 	<div class="save">
 		{game.lastSavedAt ? `Sauvegardé à ${formatTime(game.lastSavedAt)}` : 'Pas encore sauvegardé'}
+		<button onclick={onbook} title="Carnet des poissons (C)">📖</button>
 		<button onclick={toggleMusic} title={musicOff ? 'Remettre la musique' : 'Couper la musique'} class:off={musicOff}>🎵</button>
 		<button onclick={toggleSound} title={muted ? 'Activer le son' : 'Couper le son'}>{muted ? '🔇' : '🔊'}</button>
 		<button onclick={onmenu} title="Menu (Échap)">☰</button>
@@ -109,6 +127,20 @@
 	{#if showResult && fishing.current}
 		{@const c = fishing.current}
 		{@const info = RARITY_INFO[c.rarity]}
+		{#if fishing.records.length}
+			<!-- Record personnel : tampon « RECORD ! » et pluie de confettis. -->
+			<div class="record">
+				<div class="confetti" aria-hidden="true">
+					{#each CONFETTI as p, i (i)}
+						<i style:left="{p.x}%" style:background={p.color} style:animation-delay="{p.delay}s" style:--r="{p.rotate}deg"></i>
+					{/each}
+				</div>
+				<div class="stamp">RECORD !</div>
+				<div class="record-kinds">
+					{#each fishing.records as kind (kind)}<span>{RECORD_LABELS[kind]}</span>{/each}
+				</div>
+			</div>
+		{/if}
 		<!-- Bulle de prise : apparaît quand le pingouin brandit son poisson. -->
 		<div class="catch rarity-{c.rarity}" style:--rarity={info.color}>
 			<img class="sprite" src={fishSpriteUrl(c.species)} alt="" width="120" height="72" />
@@ -118,6 +150,10 @@
 					{#if fishing.isNew}<span class="new">Nouveau !</span>{/if}
 				</div>
 				<div class="name">{c.fishName} !</div>
+				<div class="measure">
+					<span class="sex sex-{c.measure.sex}" title={SEX_LABEL[c.measure.sex]}>{SEX_SYMBOL[c.measure.sex]} {SEX_LABEL[c.measure.sex]}</span>
+					· {formatLength(c.measure.length)} · {formatWeight(c.measure.weight)}
+				</div>
 				<div class="caption">{captionFor(c.rarity, c.score + c.fishName.length)}</div>
 				<div class="details">
 					Score {c.score}{#if ZONES[c.zone].difficulty} (−{ZONES[c.zone].difficulty} {ZONES[c.zone].label}){/if}
@@ -282,6 +318,92 @@
 		font-size: 1.55rem;
 		font-weight: 900;
 		margin: 4px 0 2px;
+	}
+	.measure {
+		font-size: 0.95rem;
+		font-weight: 700;
+		margin-bottom: 2px;
+	}
+	.sex-male {
+		color: #3a8fd6;
+	}
+	.sex-femelle {
+		color: #e0609a;
+	}
+	.record {
+		position: absolute;
+		top: 12%;
+		left: 0;
+		right: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 8px;
+	}
+	.stamp {
+		font-size: clamp(2.6rem, 9vw, 4.5rem);
+		font-weight: 900;
+		color: #f5c518;
+		-webkit-text-stroke: 3px #2b2b38;
+		text-shadow: 0 5px 0 #2b2b38;
+		transform: rotate(-6deg);
+		animation: stamp 0.55s cubic-bezier(0.2, 1.8, 0.4, 1) both, pulse 1s ease-in-out 0.6s infinite alternate;
+	}
+	.record-kinds {
+		display: flex;
+		gap: 6px;
+		flex-wrap: wrap;
+		justify-content: center;
+		animation: rise-in 0.4s 0.3s both;
+	}
+	@keyframes rise-in {
+		from {
+			opacity: 0;
+			transform: translateY(10px);
+		}
+	}
+	.record-kinds span {
+		padding: 4px 12px;
+		border-radius: 999px;
+		background: #fffaf0;
+		color: #3a3226;
+		border: 3px solid #f5c518;
+		font-weight: 800;
+		text-shadow: none;
+	}
+	.confetti {
+		position: fixed;
+		inset: 0;
+		overflow: hidden;
+		pointer-events: none;
+	}
+	.confetti i {
+		position: absolute;
+		top: -20px;
+		width: 10px;
+		height: 16px;
+		border-radius: 3px;
+		animation: fall 2.4s ease-in both;
+	}
+	@keyframes stamp {
+		from {
+			opacity: 0;
+			transform: rotate(-6deg) scale(3);
+		}
+		to {
+			opacity: 1;
+			transform: rotate(-6deg) scale(1);
+		}
+	}
+	@keyframes pulse {
+		to {
+			transform: rotate(-4deg) scale(1.08);
+		}
+	}
+	@keyframes fall {
+		to {
+			transform: translateY(110vh) rotate(var(--r)) rotateX(720deg);
+		}
 	}
 	.caption {
 		font-size: 0.95rem;

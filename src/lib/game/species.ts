@@ -1,4 +1,5 @@
 import { RARITIES, RARITY_INFO, ZONES, ZONE_IDS, type Rarity, type ZoneId } from './data';
+import { REFERENCE } from './measures';
 
 /**
  * Les 100 poissons du jeu : 20 par zone, choisis pour coller au bateau
@@ -33,6 +34,8 @@ export interface Species {
 	value: number;
 	/** Poids relatif dans sa rareté. */
 	weight: number;
+	/** Adulte typique : longueur en cm, poids en kg. */
+	reference: { length: number; weight: number };
 	look: Look;
 }
 
@@ -236,6 +239,7 @@ function build(): Species[] {
 					name,
 					value,
 					weight: 1 / (1 + 0.5 * i),
+					reference: { length: REFERENCE[name][0], weight: REFERENCE[name][1] },
 					look: { shape, body, belly, fin, pattern, patternColor, whiskers }
 				});
 			});

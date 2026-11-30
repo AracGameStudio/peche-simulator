@@ -21,6 +21,13 @@ Puis ouvrir http://localhost:5173. Déplacement : ZQSD, WASD ou flèches. Le per
 
 Tous les chiffres sont dans `src/lib/game/data.ts`. La page `/labo` (qui sert aussi de boutique pour l'instant) partage la sauvegarde du jeu et permet de jouer la boucle sans 3D, de voir les chances par zone et de lancer un joueur automatique pour mesurer le rythme.
 
+## Carnet des poissons
+
+- Bouton 📖 ou touche `C` en jeu : les 100 poissons par zone (silhouette tant qu'ils ne sont pas pêchés), avec pour chacun la taille et le poids de référence, le nombre de prises, mâles et femelles, les records et les 10 dernières prises.
+- Chaque poisson pêché a un sexe, une taille et un poids tirés autour de sa référence (`src/lib/game/measures.ts`) : taille ±18 % environ, femelles un peu plus grandes, poids proportionnel au cube de la taille avec un facteur d'embonpoint.
+- Le plus long, le plus court, le plus lourd et le plus léger de chaque espèce sont des records : les battre déclenche le tampon « RECORD ! », des confettis et un carillon. La première prise d'une espèce ne compte pas comme record.
+- La sauvegarde garde les stats par espèce et les 50 dernières prises.
+
 ## Ambiance
 
 - Menu de lancement (Jouer, Crédits, Quitter), Échap pour y revenir.

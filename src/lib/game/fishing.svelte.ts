@@ -1,7 +1,8 @@
 import { recordCatch } from './progression';
 import { fish, type Catch } from './dice';
 import { JUMP_TIME, isBusy, randomWait, timelineAt, type FishingTimeline } from './fishing';
-import { playCatchJingle, playSplash, unlockAudio } from './audio';
+import { playCatchJingle, playRecord, playSplash, unlockAudio } from './audio';
+import type { RecordKind } from './measures';
 import type { Game } from './game.svelte';
 
 /** État de la pêche en cours, avancé à chaque frame par la scène. */
@@ -10,6 +11,8 @@ export class Fishing {
 	current = $state<Catch | null>(null);
 	/** Vrai si c'est la première fois qu'on pêche ce poisson. */
 	isNew = $state(false);
+	/** Records personnels battus par la dernière prise. */
+	records = $state<RecordKind[]>([]);
 	#elapsed = 0;
 	#wait = 0;
 	#game: Game | null = null;
@@ -30,6 +33,7 @@ export class Fishing {
 		this.#game = game;
 		this.#revealed = false;
 		this.isNew = false;
+		this.records = [];
 		this.current = result;
 		this.#elapsed = 0;
 		this.#wait = randomWait();
@@ -40,11 +44,15 @@ export class Fishing {
 	#reveal() {
 		if (this.#revealed || !this.current || !this.#game) return;
 		this.#revealed = true;
-		this.isNew = recordCatch(this.#game.data, this.current);
+		const outcome = recordCatch(this.#game.data, this.current);
+		this.isNew = outcome.isNew;
+		this.records = outcome.records;
 		this.#game.save();
 		playSplash();
 		const rarity = this.current.rarity;
+		const record = this.records.length > 0;
 		setTimeout(() => playCatchJingle(rarity), JUMP_TIME * 800);
+		if (record) setTimeout(playRecord, JUMP_TIME * 800 + 1300);
 	}
 
 	update(delta: number) {
