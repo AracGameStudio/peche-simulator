@@ -4,6 +4,7 @@
 	import type { Game } from '$lib/game/game.svelte';
 	import { RARITY_INFO } from '$lib/game/data';
 	import { DICE_LINGER, secondsSinceReveal } from '$lib/game/fishing';
+	import { dieLook } from '$lib/game/gear';
 
 	let { game, fishing, deckY }: { game: Game; fishing: Fishing; deckY: number } = $props();
 
@@ -38,7 +39,7 @@
 			<div class="dice">
 				{#each current.roll.faces as faces, i (i)}
 					{@const stopped = i < fishing.timeline.stoppedDice}
-					<div class="die" class:rolling={!stopped} class:stopped style:--delay={`${i * -0.07}s`}>
+					<div class="die" class:rolling={!stopped} class:stopped style:--delay={`${i * -0.07}s`} style:--die={dieLook(faces).color}>
 						<span>{shown(i)}</span>
 						<small>d{faces}</small>
 					</div>
@@ -73,14 +74,14 @@
 		width: 34px;
 		height: 34px;
 		border-radius: 7px;
-		background: #fff;
-		color: #0b3a53;
+		background: var(--die, #fff);
+		color: #1f2a33;
 		display: grid;
 		place-items: center;
 		line-height: 1;
 		font-weight: 800;
 		font-size: 1.1rem;
-		box-shadow: 0 3px 0 #c9d6dd, 0 4px 8px rgba(0, 0, 0, 0.35);
+		box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.18), 0 4px 8px rgba(0, 0, 0, 0.35);
 	}
 	.die small {
 		font-size: 0.5rem;
