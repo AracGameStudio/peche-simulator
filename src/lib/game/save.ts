@@ -1,5 +1,6 @@
 import type { Vec2 } from './movement';
 import { spawnPoint } from './world';
+import { migrateFishId } from './species';
 import { STARTING_DICE, ZONE_IDS, DIE_FACES, RODS, BAITS, BOATS, MAX_DICE, type ZoneId } from './data';
 
 export const SAVE_KEY = 'peche-simulator:save';
@@ -45,11 +46,13 @@ const isFiniteNumber = (value: unknown): value is number =>
 const isLevel = (value: unknown, max: number): value is number =>
 	Number.isInteger(value) && (value as number) >= 0 && (value as number) <= max;
 
+/** Compte de poissons par identifiant ; les anciens identifiants sont convertis, les inconnus ignorés. */
 function parseCounts(value: unknown): Record<string, number> {
 	if (!value || typeof value !== 'object') return {};
 	const result: Record<string, number> = {};
 	for (const [key, count] of Object.entries(value)) {
-		if (Number.isInteger(count) && count > 0) result[key] = count;
+		const id = migrateFishId(key);
+		if (id && Number.isInteger(count) && count > 0) result[id] = (result[id] ?? 0) + count;
 	}
 	return result;
 }

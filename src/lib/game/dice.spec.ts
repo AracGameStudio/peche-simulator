@@ -44,8 +44,10 @@ describe('fish', () => {
 		const result = fish({ dice: [6, 6], rod: 2, bait: 0 }, 'lac', rng);
 		expect(result.score).toBe(12 + 2);
 		expect(result.effectiveScore).toBe(14 - ZONES.lac.difficulty);
-		expect(result.fishName).toBe(ZONES.lac.fish[result.rarity]);
-		expect(result.value).toBe(RARITY_INFO[result.rarity].baseValue * ZONES.lac.valueMultiplier);
+		expect(result.species.zone).toBe('lac');
+		expect(result.species.rarity).toBe(result.rarity);
+		expect(result.fishName).toBe(result.species.name);
+		expect(result.value).toBe(result.species.value);
 	});
 });
 

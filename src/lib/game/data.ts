@@ -35,8 +35,6 @@ export interface Zone {
 	difficulty: number;
 	/** Multiplie la valeur des poissons pêchés ici. */
 	valueMultiplier: number;
-	/** Un poisson par rareté, dans l'ordre de RARITIES. */
-	fish: Record<Rarity, string>;
 }
 
 export const ZONES: Record<ZoneId, Zone> = {
@@ -45,70 +43,35 @@ export const ZONES: Record<ZoneId, Zone> = {
 		label: 'Rivière',
 		requiredBoat: 0,
 		difficulty: 0,
-		valueMultiplier: 1,
-		fish: {
-			commun: 'Goujon',
-			'peu-commun': 'Gardon',
-			rare: 'Truite fario',
-			epique: 'Ombre commun',
-			legendaire: 'Saumon royal'
-		}
+		valueMultiplier: 1
 	},
 	lac: {
 		id: 'lac',
 		label: 'Lac',
 		requiredBoat: 1,
 		difficulty: 3,
-		valueMultiplier: 2,
-		fish: {
-			commun: 'Perche',
-			'peu-commun': 'Tanche',
-			rare: 'Brochet',
-			epique: 'Omble chevalier',
-			legendaire: 'Corégone doré'
-		}
+		valueMultiplier: 2
 	},
 	fleuve: {
 		id: 'fleuve',
 		label: 'Fleuve',
 		requiredBoat: 2,
 		difficulty: 6,
-		valueMultiplier: 3.5,
-		fish: {
-			commun: 'Brème',
-			'peu-commun': 'Carpe',
-			rare: 'Sandre',
-			epique: 'Silure',
-			legendaire: 'Esturgeon'
-		}
+		valueMultiplier: 3.5
 	},
 	mer: {
 		id: 'mer',
 		label: 'Mer',
 		requiredBoat: 3,
 		difficulty: 10,
-		valueMultiplier: 6,
-		fish: {
-			commun: 'Sardine',
-			'peu-commun': 'Maquereau',
-			rare: 'Bar',
-			epique: 'Dorade royale',
-			legendaire: 'Mérou géant'
-		}
+		valueMultiplier: 6
 	},
 	ocean: {
 		id: 'ocean',
 		label: 'Océan',
 		requiredBoat: 4,
 		difficulty: 15,
-		valueMultiplier: 10,
-		fish: {
-			commun: 'Hareng',
-			'peu-commun': 'Bonite',
-			rare: 'Thon rouge',
-			epique: 'Espadon',
-			legendaire: 'Marlin bleu'
-		}
+		valueMultiplier: 10
 	}
 };
 

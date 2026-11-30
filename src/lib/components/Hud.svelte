@@ -4,6 +4,10 @@
 	import { RARITY_INFO, ZONES, ZONE_IDS, type ZoneId } from '$lib/game/data';
 	import { canFishIn, inventoryValue, sellAll, travel } from '$lib/game/progression';
 	import { MAPS } from '$lib/game/world';
+	import { fishSpriteUrl } from '$lib/game/sprite';
+	import { captionFor } from '$lib/game/captions';
+	import { JUMP_TIME, secondsSinceReveal } from '$lib/game/fishing';
+	import { isMuted, setMuted } from '$lib/game/audio';
 
 	let { game, fishing, nearSpot, onfish }: { game: Game; fishing: Fishing; nearSpot: boolean; onfish: () => void } =
 		$props();
@@ -14,7 +18,15 @@
 
 	const fishCount = $derived(Object.values(game.data.inventory).reduce((a, b) => a + b, 0));
 	const pending = $derived(inventoryValue(game.data.inventory));
-	const showResult = $derived(fishing.timeline.phase === 'result' && fishing.current !== null);
+	// La bulle arrive quand le poisson retombe dans les nageoires du pingouin.
+	const showResult = $derived(
+		fishing.timeline.phase === 'result' && fishing.current !== null && secondsSinceReveal(fishing.timeline) >= JUMP_TIME
+	);
+	let muted = $state(isMuted());
+	function toggleSound() {
+		muted = !muted;
+		setMuted(muted);
+	}
 
 	function sell() {
 		sellAll(game.data);
@@ -77,6 +89,7 @@
 
 	<div class="save">
 		{game.lastSavedAt ? `Sauvegardé à ${formatTime(game.lastSavedAt)}` : 'Pas encore sauvegardé'}
+		<button onclick={toggleSound} title={muted ? 'Activer le son' : 'Couper le son'}>{muted ? '🔇' : '🔊'}</button>
 		<button onclick={() => game.save()}>Sauvegarder</button>
 		<button onclick={reset}>Nouvelle partie</button>
 	</div>
@@ -84,12 +97,20 @@
 	{#if showResult && fishing.current}
 		{@const c = fishing.current}
 		{@const info = RARITY_INFO[c.rarity]}
+		<!-- Bulle de prise : apparaît quand le pingouin brandit son poisson. -->
 		<div class="catch rarity-{c.rarity}" style:--rarity={info.color}>
-			<div class="rarity">{info.label}{#if fishing.isNew}<span class="new">Nouveau !</span>{/if}</div>
-			<div class="name">{c.fishName}</div>
-			<div class="details">
-				Score {c.score}{#if ZONES[c.zone].difficulty} (−{ZONES[c.zone].difficulty} {ZONES[c.zone].label}){/if}
-				· 🪙 {money(c.value)}
+			<img class="sprite" src={fishSpriteUrl(c.species)} alt="" width="120" height="72" />
+			<div class="text">
+				<div class="tags">
+					<span class="rarity">{info.label}</span>
+					{#if fishing.isNew}<span class="new">Nouveau !</span>{/if}
+				</div>
+				<div class="name">{c.fishName} !</div>
+				<div class="caption">{captionFor(c.rarity, c.score + c.fishName.length)}</div>
+				<div class="details">
+					Score {c.score}{#if ZONES[c.zone].difficulty} (−{ZONES[c.zone].difficulty} {ZONES[c.zone].label}){/if}
+					· 🪙 {money(c.value)}
+				</div>
 			</div>
 		</div>
 	{/if}
@@ -187,41 +208,78 @@
 	}
 	.catch {
 		position: absolute;
-		top: 18%;
+		bottom: 120px;
 		left: 50%;
 		transform: translateX(-50%);
-		min-width: 220px;
-		padding: 12px 20px;
-		border-radius: 14px;
-		background: rgba(8, 30, 44, 0.85);
-		border: 3px solid var(--rarity);
-		text-align: center;
-		animation: pop 0.35s cubic-bezier(0.2, 1.6, 0.5, 1);
+		display: flex;
+		align-items: center;
+		gap: 14px;
+		max-width: min(520px, calc(100vw - 32px));
+		padding: 14px 22px 14px 14px;
+		border-radius: 28px;
+		background: #fffaf0;
+		color: #3a3226;
+		text-shadow: none;
+		border: 4px solid var(--rarity);
+		box-shadow: 0 6px 0 rgba(0, 0, 0, 0.15);
+		animation: pop 0.4s cubic-bezier(0.2, 1.6, 0.5, 1);
+	}
+	/* Petite queue de bulle qui pointe vers le pingouin, au-dessus. */
+	.catch::after {
+		content: '';
+		position: absolute;
+		top: -14px;
+		left: 50%;
+		width: 22px;
+		height: 22px;
+		background: #fffaf0;
+		border-left: 4px solid var(--rarity);
+		border-top: 4px solid var(--rarity);
+		transform: translateX(-50%) rotate(45deg);
+	}
+	.sprite {
+		flex: none;
+		width: 110px;
+		height: auto;
+		animation: wiggle 1.2s ease-in-out infinite;
+	}
+	.tags {
+		display: flex;
+		gap: 6px;
+		align-items: center;
 	}
 	.rarity {
-		color: var(--rarity);
+		padding: 2px 10px;
+		border-radius: 999px;
+		background: var(--rarity);
+		color: #fff;
 		font-weight: 800;
+		font-size: 0.75rem;
 		text-transform: uppercase;
-		letter-spacing: 0.08em;
-		font-size: 0.85rem;
+		letter-spacing: 0.06em;
 	}
 	.new {
-		margin-left: 8px;
-		padding: 1px 6px;
-		border-radius: 6px;
+		padding: 2px 8px;
+		border-radius: 999px;
 		background: #f0c040;
-		color: #0b3a53;
-		text-shadow: none;
-		font-size: 0.7rem;
+		color: #3a3226;
+		font-weight: 800;
+		font-size: 0.72rem;
 	}
 	.name {
-		font-size: 1.6rem;
-		font-weight: 800;
-		margin: 2px 0;
+		font-size: 1.55rem;
+		font-weight: 900;
+		margin: 4px 0 2px;
+	}
+	.caption {
+		font-size: 0.95rem;
+		font-style: italic;
+		opacity: 0.85;
 	}
 	.details {
-		font-size: 0.9rem;
-		opacity: 0.9;
+		margin-top: 4px;
+		font-size: 0.85rem;
+		opacity: 0.7;
 	}
 	/* Les grosses prises se voient de loin. */
 	.rarity-epique,
@@ -291,12 +349,21 @@
 			opacity: 1;
 		}
 	}
+	@keyframes wiggle {
+		0%,
+		100% {
+			transform: rotate(-4deg);
+		}
+		50% {
+			transform: rotate(4deg) translateY(-2px);
+		}
+	}
 	@keyframes glow {
 		from {
 			box-shadow: 0 0 12px var(--rarity);
 		}
 		to {
-			box-shadow: 0 0 36px var(--rarity);
+			box-shadow: 0 0 36px var(--rarity), 0 6px 0 rgba(0, 0, 0, 0.15);
 		}
 	}
 </style>
