@@ -3,6 +3,8 @@
 	import { onMount } from 'svelte';
 	import Scene from '$lib/components/Scene.svelte';
 	import Hud from '$lib/components/Hud.svelte';
+	import MainMenu from '$lib/components/MainMenu.svelte';
+	import { setAmbienceZone, startAmbience } from '$lib/game/audio';
 	import { Game } from '$lib/game/game.svelte';
 	import { Keyboard } from '$lib/game/input.svelte';
 	import { Fishing } from '$lib/game/fishing.svelte';
@@ -15,8 +17,28 @@
 
 	const nearSpot = $derived(canFishFrom(game.data.player, MAPS[game.data.zone].deck));
 
+	/** Écran affiché : le menu de lancement, ou le jeu. */
+	let screen = $state<'menu' | 'credits' | 'bye' | 'game'>('menu');
+	const playing = $derived(screen === 'game');
+
+	function play() {
+		screen = 'game';
+		startAmbience(game.data.zone); // dans le clic : le navigateur autorise le son
+	}
+
+	function quit() {
+		game.save();
+		// Ne ferme l'onglet que s'il a été ouvert par un script ; sinon on dit au revoir.
+		window.close();
+		screen = 'bye';
+	}
+
+	$effect(() => {
+		setAmbienceZone(game.data.zone);
+	});
+
 	function fish() {
-		if (nearSpot) fishing.start(game);
+		if (playing && nearSpot) fishing.start(game);
 	}
 
 	// On range le résultat dès qu'on quitte le bastingage.
@@ -25,6 +47,12 @@
 	});
 
 	function onkeydown(e: KeyboardEvent) {
+		if (!playing) return;
+		if (e.code === 'Escape') {
+			screen = 'menu';
+			keyboard.reset();
+			return;
+		}
 		if ((e.code === 'KeyE' || e.code === 'Space') && !e.repeat) {
 			e.preventDefault();
 			fish();
@@ -55,7 +83,11 @@
 	<Canvas shadows>
 		<Scene {game} {keyboard} {fishing} />
 	</Canvas>
-	<Hud {game} {fishing} {nearSpot} onfish={fish} />
+	{#if playing}
+		<Hud {game} {fishing} {nearSpot} onfish={fish} onmenu={() => (screen = 'menu')} />
+	{:else}
+		<MainMenu bind:screen={screen as 'menu' | 'credits' | 'bye'} onplay={play} onquit={quit} />
+	{/if}
 </main>
 
 <style>

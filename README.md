@@ -21,6 +21,13 @@ Puis ouvrir http://localhost:5173. Déplacement : ZQSD, WASD ou flèches. Le per
 
 Tous les chiffres sont dans `src/lib/game/data.ts`. La page `/labo` (qui sert aussi de boutique pour l'instant) partage la sauvegarde du jeu et permet de jouer la boucle sans 3D, de voir les chances par zone et de lancer un joueur automatique pour mesurer le rythme.
 
+## Ambiance
+
+- Menu de lancement (Jouer, Crédits, Quitter), Échap pour y revenir.
+- Eau animée par un shader (`Water.svelte`) : courant sur la rivière et le fleuve, houle et écume en mer et sur l'océan, écume et sillage autour de la coque. Mouettes au-dessus du bateau.
+- Sons synthétisés en Web Audio (`audio.ts`), sans fichier : vagues selon la zone, cris de mouettes, fanfare de prise et une mélodie douce composée pour le jeu. Boutons 🎵 et 🔊.
+- L'équipement se voit : couleur de la canne selon son niveau, appât au bout de la ligne et dans sa boîte, dés sur un plateau (forme et couleur selon les faces).
+
 ## Commandes
 
 - `npm test` : tests unitaires (Vitest)

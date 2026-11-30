@@ -41,7 +41,6 @@
 	}));
 
 	const buoys = range(6, () => ({ x: -14 + rand() * 28, z: 4 + rand() * 6 }));
-	const whitecaps = range(40, () => ({ x: -35 + rand() * 70, z: -25 + rand() * 50, phase: rand() * 6.28, s: 0.6 + rand() }));
 
 	let time = $state(0);
 	useTask((delta) => {
@@ -166,17 +165,5 @@
 				<T.MeshStandardMaterial color={i % 2 ? '#e74c3c' : '#2ecc71'} flatShading />
 			</T.Mesh>
 		</T.Group>
-	{/each}
-{:else if zone === 'ocean'}
-	<!-- Océan : rien à l'horizon, juste la houle et l'écume. -->
-	{#each whitecaps as cap, i (i)}
-		<T.Mesh
-			position={[cap.x + Math.sin(time * 0.3 + cap.phase) * 0.8, 0.02, cap.z]}
-			rotation.x={-Math.PI / 2}
-			scale={[cap.s * (0.8 + 0.4 * Math.sin(time * 1.2 + cap.phase)), cap.s * 0.12, 1]}
-		>
-			<T.CircleGeometry args={[1, 6]} />
-			<T.MeshBasicMaterial color="#e8f4f8" transparent opacity={0.3} />
-		</T.Mesh>
 	{/each}
 {/if}

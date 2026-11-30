@@ -4,9 +4,12 @@
 	import Player from './Player.svelte';
 	import DiceOverHead from './DiceOverHead.svelte';
 	import CatchFx from './CatchFx.svelte';
+	import Water from './Water.svelte';
+	import Gulls from './Gulls.svelte';
+	import DeckGear from './DeckGear.svelte';
 	import Boat from './Boat.svelte';
 	import Scenery from './Scenery.svelte';
-	import { MAPS, WATER_SIZE } from '$lib/game/world';
+	import { MAPS } from '$lib/game/world';
 	import type { Game } from '$lib/game/game.svelte';
 	import type { Keyboard } from '$lib/game/input.svelte';
 	import type { Fishing } from '$lib/game/fishing.svelte';
@@ -46,11 +49,8 @@
 <T.AmbientLight intensity={0.65} />
 <T.DirectionalLight position={[10, 20, 8]} intensity={1.6} castShadow />
 
-<!-- Eau -->
-<T.Mesh rotation.x={-Math.PI / 2} receiveShadow>
-	<T.PlaneGeometry args={[WATER_SIZE, WATER_SIZE]} />
-	<T.MeshStandardMaterial color={map.water} roughness={0.35} />
-</T.Mesh>
+<Water {zone} />
+<Gulls {zone} />
 
 {#key zone}
 	<Scenery {zone} />
@@ -64,6 +64,7 @@
 	{#key zone}
 		<Boat {zone} />
 	{/key}
+	<DeckGear {game} deckY={map.hull.height} />
 	<Player {game} {keyboard} {fishing} deckY={map.hull.height} />
 	<DiceOverHead {game} {fishing} deckY={map.hull.height} />
 	<CatchFx {game} {fishing} deckY={map.hull.height} />

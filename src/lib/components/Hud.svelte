@@ -7,10 +7,15 @@
 	import { fishSpriteUrl } from '$lib/game/sprite';
 	import { captionFor } from '$lib/game/captions';
 	import { JUMP_TIME, secondsSinceReveal } from '$lib/game/fishing';
-	import { isMuted, setMuted } from '$lib/game/audio';
+	import { isMusicOff, isMuted, setMusicOff, setMuted } from '$lib/game/audio';
 
-	let { game, fishing, nearSpot, onfish }: { game: Game; fishing: Fishing; nearSpot: boolean; onfish: () => void } =
-		$props();
+	let {
+		game,
+		fishing,
+		nearSpot,
+		onfish,
+		onmenu
+	}: { game: Game; fishing: Fishing; nearSpot: boolean; onfish: () => void; onmenu: () => void } = $props();
 
 	const formatTime = (timestamp: number) =>
 		new Date(timestamp).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -26,6 +31,11 @@
 	function toggleSound() {
 		muted = !muted;
 		setMuted(muted);
+	}
+	let musicOff = $state(isMusicOff());
+	function toggleMusic() {
+		musicOff = !musicOff;
+		setMusicOff(musicOff);
 	}
 
 	function sell() {
@@ -89,7 +99,9 @@
 
 	<div class="save">
 		{game.lastSavedAt ? `Sauvegardé à ${formatTime(game.lastSavedAt)}` : 'Pas encore sauvegardé'}
+		<button onclick={toggleMusic} title={musicOff ? 'Remettre la musique' : 'Couper la musique'} class:off={musicOff}>🎵</button>
 		<button onclick={toggleSound} title={muted ? 'Activer le son' : 'Couper le son'}>{muted ? '🔇' : '🔊'}</button>
+		<button onclick={onmenu} title="Menu (Échap)">☰</button>
 		<button onclick={() => game.save()}>Sauvegarder</button>
 		<button onclick={reset}>Nouvelle partie</button>
 	</div>
@@ -324,6 +336,10 @@
 		font-size: 0.9rem;
 		opacity: 0.85;
 		text-align: center;
+	}
+	button.off {
+		opacity: 0.45;
+		text-decoration: line-through;
 	}
 	.help a {
 		color: #fff;
