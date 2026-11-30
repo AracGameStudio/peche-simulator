@@ -4,6 +4,7 @@
 	import Scene from '$lib/components/Scene.svelte';
 	import Hud from '$lib/components/Hud.svelte';
 	import MainMenu from '$lib/components/MainMenu.svelte';
+	import FishBook from '$lib/components/FishBook.svelte';
 	import { setAmbienceZone, startAmbience } from '$lib/game/audio';
 	import { Game } from '$lib/game/game.svelte';
 	import { Keyboard } from '$lib/game/input.svelte';
@@ -20,6 +21,7 @@
 	/** Écran affiché : le menu de lancement, ou le jeu. */
 	let screen = $state<'menu' | 'credits' | 'bye' | 'game'>('menu');
 	const playing = $derived(screen === 'game');
+	let bookOpen = $state(false);
 
 	function play() {
 		screen = 'game';
@@ -47,7 +49,12 @@
 	});
 
 	function onkeydown(e: KeyboardEvent) {
-		if (!playing) return;
+		if (!playing || bookOpen) return;
+		if (e.code === 'KeyC') {
+			bookOpen = true;
+			keyboard.reset();
+			return;
+		}
 		if (e.code === 'Escape') {
 			screen = 'menu';
 			keyboard.reset();
@@ -84,7 +91,10 @@
 		<Scene {game} {keyboard} {fishing} />
 	</Canvas>
 	{#if playing}
-		<Hud {game} {fishing} {nearSpot} onfish={fish} onmenu={() => (screen = 'menu')} />
+		<Hud {game} {fishing} {nearSpot} onfish={fish} onmenu={() => (screen = 'menu')} onbook={() => ((bookOpen = true), keyboard.reset())} />
+		{#if bookOpen}
+			<FishBook {game} onclose={() => (bookOpen = false)} />
+		{/if}
 	{:else}
 		<MainMenu bind:screen={screen as 'menu' | 'credits' | 'bye'} onplay={play} onquit={quit} />
 	{/if}

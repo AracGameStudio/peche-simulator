@@ -1,5 +1,6 @@
 import { RARITIES, RARITY_INFO, ZONES, RODS, BAITS, type Rarity, type ZoneId } from './data';
 import { pickSpecies, type Species } from './species';
+import { rollMeasure, type Measure } from './measures';
 
 /** Renvoie un nombre dans [0, 1[. Injectable pour des tests déterministes. */
 export type Rng = () => number;
@@ -67,6 +68,8 @@ export interface Catch {
 	zone: ZoneId;
 	rarity: Rarity;
 	species: Species;
+	/** Taille, poids et sexe de ce poisson-là. */
+	measure: Measure;
 	fishId: string;
 	fishName: string;
 	value: number;
@@ -88,6 +91,7 @@ export function fish(loadout: Loadout, zone: ZoneId, rng: Rng = Math.random): Ca
 		zone,
 		rarity,
 		species,
+		measure: rollMeasure([species.reference.length, species.reference.weight], rng),
 		fishId: species.id,
 		fishName: species.name,
 		value: species.value

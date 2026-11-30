@@ -11,6 +11,7 @@ import {
 } from './data';
 import { fish, type Catch, type Rng } from './dice';
 import { SPECIES_BY_ID } from './species';
+import { LOG_LIMIT, recordsBroken, updateStats, type RecordKind } from './measures';
 import type { SaveData } from './save';
 import { spawnPoint } from './world';
 
@@ -33,11 +34,22 @@ export function travel(state: SaveData, zone: ZoneId): boolean {
 	return true;
 }
 
-/** Ajoute une prise à l'inventaire et au carnet. Renvoie vrai si c'est un nouveau poisson. */
-export function recordCatch(state: SaveData, result: Catch): boolean {
-	state.inventory[result.fishId] = (state.inventory[result.fishId] ?? 0) + 1;
-	state.journal[result.fishId] = (state.journal[result.fishId] ?? 0) + 1;
-	return state.journal[result.fishId] === 1;
+export interface CatchOutcome {
+	/** Premier poisson de cette espèce. */
+	isNew: boolean;
+	/** Records personnels battus par cette prise. */
+	records: RecordKind[];
+}
+
+/** Ajoute une prise à l'inventaire et au carnet (mensurations, records, historique). */
+export function recordCatch(state: SaveData, result: Catch, now = Date.now()): CatchOutcome {
+	const id = result.fishId;
+	const records = recordsBroken(state.stats[id], result.measure);
+	state.inventory[id] = (state.inventory[id] ?? 0) + 1;
+	state.journal[id] = (state.journal[id] ?? 0) + 1;
+	state.stats[id] = updateStats(state.stats[id], result.measure);
+	state.log[id] = [...(state.log[id] ?? []), { ...result.measure, at: now }].slice(-LOG_LIMIT);
+	return { isNew: state.journal[id] === 1, records };
 }
 
 export function castLine(state: SaveData, rng: Rng = Math.random): Catch {

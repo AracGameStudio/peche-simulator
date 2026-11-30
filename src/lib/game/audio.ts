@@ -121,6 +121,15 @@ export function playSplash() {
 	noise.start(now);
 }
 
+/** Petit roulement de cloches pour un record battu. */
+export function playRecord() {
+	if (!context || !master) return;
+	const ctx = context;
+	const start = ctx.currentTime + 0.02;
+	[84, 88, 91, 96, 91, 96].forEach((note, i) => tone(ctx, note, start + i * 0.07, 0.35, 0.05, 'sine'));
+	for (const note of [72, 76, 79]) tone(ctx, note, start + 0.42, 0.9, 0.05, 'triangle');
+}
+
 export function playCatchJingle(rarity: Rarity) {
 	if (!context || !master) return;
 	const ctx = context;

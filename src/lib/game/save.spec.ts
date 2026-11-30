@@ -65,6 +65,20 @@ describe('parseSave', () => {
 	});
 });
 
+describe('catch log', () => {
+	it('keeps measures and records, drops broken entries', () => {
+		const raw = JSON.stringify({
+			...newGame(),
+			stats: { 'riviere:goujon': { minLength: 10, maxLength: 14, minWeight: 0.02, maxWeight: 0.04, males: 1, females: 1 }, 'x:y': {} },
+			log: { 'riviere:goujon': [{ length: 12, weight: 0.03, sex: 'male', at: 1 }, { length: -1, weight: 0, sex: 'x', at: 2 }] }
+		});
+		const save = parseSave(raw);
+		expect(save.stats['riviere:goujon'].maxLength).toBe(14);
+		expect(Object.keys(save.stats)).toEqual(['riviere:goujon']);
+		expect(save.log['riviere:goujon']).toHaveLength(1);
+	});
+});
+
 describe('fish id migration', () => {
 	it('converts one-fish-per-rarity ids to the first species of that rarity and drops unknown ids', () => {
 		const old = JSON.stringify({
