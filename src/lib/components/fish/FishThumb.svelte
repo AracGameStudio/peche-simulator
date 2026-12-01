@@ -1,0 +1,34 @@
+<script lang="ts">
+	import type { Species } from '$lib/game/species';
+	import { cachedThumbnail, fishThumbnail, THUMB_HEIGHT, THUMB_WIDTH } from './fishThumbnails';
+
+	/** Vignette d'un poisson dans une liste : une simple image, rendue une fois par espèce. */
+	let { species, width = THUMB_WIDTH / 2, height = THUMB_HEIGHT / 2 }: { species: Species; width?: number; height?: number } = $props();
+
+	let loaded = $state<Record<string, string>>({});
+	const url = $derived(loaded[species.id] ?? cachedThumbnail(species.id));
+
+	$effect(() => {
+		const current = species;
+		if (cachedThumbnail(current.id) !== undefined) return;
+		let alive = true;
+		fishThumbnail(current).then((u) => {
+			if (alive) loaded[current.id] = u;
+		});
+		return () => {
+			alive = false;
+		};
+	});
+</script>
+
+{#if url}
+	<img src={url} alt="" {width} {height} />
+{:else}
+	<span class="placeholder" style:width="{width}px" style:height="{height}px"></span>
+{/if}
+
+<style>
+	.placeholder {
+		display: inline-block;
+	}
+</style>

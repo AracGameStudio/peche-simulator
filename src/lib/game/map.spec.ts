@@ -71,10 +71,9 @@ describe('map', () => {
 	});
 
 	it('the reef closes the marsh except on the west side', () => {
-		for (const { at } of along([[700, 330], [700, 400]], 1)) {
-			if (zonesAt(at).length === 0) return; // un rocher bloque le passage
-		}
-		throw new Error('the reef should block the way south');
+		// Vers le sud, un rocher bloque le passage ; à l'ouest, l'eau est libre.
+		expect(along([[700, 330], [700, 400]], 1).some(({ at }) => zonesAt(at).length === 0)).toBe(true);
+		expect(along([[560, 320], [700, 320]], 1).every(({ at }) => zonesAt(at).length > 0)).toBe(true);
 	});
 });
 

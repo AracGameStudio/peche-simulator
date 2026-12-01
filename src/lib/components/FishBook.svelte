@@ -3,7 +3,8 @@
 	/** Carnet des poissons : les 160 espèces, leurs mensurations de référence, tes records et tes dernières prises. */
 	import { RARITY_INFO, ZONES, OPEN_ZONE_IDS, type ZoneId } from '$lib/game/data';
 	import { SPECIES, SPECIES_BY_ID, speciesIn } from '$lib/game/species';
-	import { fishSpriteUrl } from '$lib/game/sprite';
+	import FishThumb from './fish/FishThumb.svelte';
+	import FishViewer from './fish/FishViewer.svelte';
 	import { MAPS } from '$lib/game/world';
 	import { SEX_LABEL, SEX_SYMBOL, formatLength, formatWeight } from '$lib/game/measures';
 	import type { Game } from '$lib/game/game.svelte';
@@ -45,7 +46,8 @@
 			<div class="detail" style:--rarity={info.color}>
 				<button class="back" onclick={() => (selected = null)}>← Retour</button>
 				<div class="hero">
-					<img src={fishSpriteUrl(detail)} alt="" width="200" height="120" class:unknown={!caught} />
+					<!-- Modèle 3D complet, seulement pour le poisson ouvert ; ombre chinoise s'il n'est pas encore pêché. -->
+					<div class="hero-fish"><FishViewer species={detail} silhouette={!caught} /></div>
 					<div>
 						<span class="tag">{info.label}</span>
 						<h3>{caught ? detail.name : '???'}</h3>
@@ -108,7 +110,7 @@
 				{#each speciesIn(zone) as s (s.id)}
 					{@const n = game.data.journal[s.id] ?? 0}
 					<button class="entry" class:unknown={!n} style:--rarity={RARITY_INFO[s.rarity].color} onclick={() => (selected = s.id)}>
-						<img src={fishSpriteUrl(s)} alt="" width="96" height="58" />
+						<FishThumb species={s} width={96} height={58} />
 						<span>{n ? s.name : '???'}</span>
 					</button>
 				{/each}
@@ -205,8 +207,12 @@
 	.entry:hover {
 		transform: translateY(-2px);
 	}
-	.unknown img,
-	img.unknown {
+	.hero-fish {
+		flex: none;
+		width: 220px;
+		height: 132px;
+	}
+	.unknown :global(img) {
 		filter: brightness(0) opacity(0.3);
 	}
 	.entry.unknown span {

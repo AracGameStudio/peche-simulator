@@ -10,7 +10,7 @@
 	import { simulate, type Milestone } from '$lib/game/simulate';
 	import { Game } from '$lib/game/game.svelte';
 	import { SPECIES, speciesIn } from '$lib/game/species';
-	import { fishSpriteUrl } from '$lib/game/sprite';
+	import FishThumb from '$lib/components/fish/FishThumb.svelte';
 	import { MAPS } from '$lib/game/world';
 
 	const store = new Game();
@@ -116,7 +116,7 @@
 					{#if ZONES[last.zone].difficulty}<small>(−{ZONES[last.zone].difficulty} zone = {last.effectiveScore})</small>{/if}
 				</div>
 				<div class="fish">
-					<img src={fishSpriteUrl(last.species)} alt="" width="64" height="38" />
+					<FishThumb species={last.species} width={64} height={38} />
 					<strong>{last.fishName}</strong>
 					<span class="tag">{RARITY_INFO[last.rarity].label}</span>
 					<span>🪙 {money(last.value)}</span>
@@ -187,7 +187,7 @@
 				{#each speciesIn(zone) as species (species.id)}
 					{@const n = game.journal[species.id] ?? 0}
 					<div class="entry" class:unknown={!n} style:--rarity={RARITY_INFO[species.rarity].color} title={n ? `${n} pêché(s) · 🪙 ${species.value}` : RARITY_INFO[species.rarity].label}>
-						<img src={fishSpriteUrl(species)} alt="" width="80" height="48" />
+						<FishThumb {species} width={80} height={48} />
 						<span>{n ? species.name : '???'}</span>
 					</div>
 				{/each}
@@ -411,7 +411,7 @@
 		font-size: 0.75rem;
 		text-align: center;
 	}
-	.entry.unknown img {
+	.entry.unknown :global(img) {
 		filter: brightness(0) opacity(0.35);
 	}
 	.entry.unknown span {

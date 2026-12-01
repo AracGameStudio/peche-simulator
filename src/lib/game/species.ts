@@ -1,5 +1,6 @@
 import { RARITIES, RARITY_INFO, ZONES, ZONE_IDS, type Rarity, type ZoneId } from './data';
 import { REFERENCE } from './measures';
+import type { BodyArchetype } from './fishModel';
 
 /**
  * Les 160 poissons du jeu : 20 par zone, choisis pour coller au bateau
@@ -11,7 +12,7 @@ import { REFERENCE } from './measures';
  * le moins cher, le dernier le plus rare et le plus cher.
  */
 
-/** Silhouette du sprite. */
+/** Silhouette de l'espèce : elle décide de son archétype 3D (fishModel.ts). */
 export type Shape = 'classique' | 'long' | 'rond' | 'plat' | 'serpent' | 'rostre' | 'requin' | 'grosse-tete';
 export type Pattern = 'aucun' | 'rayures' | 'taches' | 'ligne' | 'degrade';
 
@@ -24,6 +25,8 @@ export interface Look {
 	patternColor: string;
 	/** Barbillons (silure, barbeau, esturgeon...). */
 	whiskers?: boolean;
+	/** Silhouette 3D, quand celle de la forme ne suffit pas (voir MODEL_ARCHETYPES). */
+	archetype?: BodyArchetype;
 }
 
 export interface Species {
@@ -310,6 +313,15 @@ const CATALOG: Partial<Record<ZoneId, Record<Rarity, Entry[]>>> = {
 	}
 };
 
+/**
+ * Silhouettes 3D particulières. Par défaut, l'archétype vient de la forme
+ * (fishModel.ts) ; les raies, rangées avec les poissons plats, sont des disques à plat.
+ */
+const MODEL_ARCHETYPES: Record<string, BodyArchetype> = {
+	'Raie manta': 'raie',
+	'Raie arctique': 'raie'
+};
+
 function slug(name: string): string {
 	return name
 		.normalize('NFD')
@@ -339,7 +351,7 @@ function build(): Species[] {
 					value,
 					weight: 1 / (1 + 0.5 * i),
 					reference: { length: REFERENCE[name][0], weight: REFERENCE[name][1] },
-					look: { shape, body, belly, fin, pattern, patternColor, whiskers }
+					look: { shape, body, belly, fin, pattern, patternColor, whiskers, archetype: MODEL_ARCHETYPES[name] }
 				});
 			});
 		}

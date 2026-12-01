@@ -40,7 +40,8 @@ Avant chaque PR : `npm run check` et `npm test` doivent passer.
 - `src/lib/game/` : **logique pure, sans 3D**. Testée avec Vitest (`*.spec.ts`).
   - `data.ts` : **tous les chiffres d'équilibrage** (raretés, zones, dés, cannes, appâts, bateaux, prix).
   - `dice.ts` : lancer de dés, score, rareté, choix du poisson et de ses mensurations.
-  - `species.ts` : les 160 poissons (20 par zone). `sprite.ts` les dessine en SVG.
+  - `species.ts` : les 160 poissons (20 par zone), avec leur forme, leurs couleurs et leur motif.
+  - `fishModel.ts` : paramètres des modèles 3D des poissons (9 archétypes de corps, proportions, nageoires, couleurs) et taille affichée selon la longueur mesurée. Les maillages sont construits dans `src/lib/components/fish/` (géométries en cache, libérées quand plus rien ne les affiche).
   - `measures.ts` : taille et poids de référence, tirage du sexe/taille/poids, records.
   - `progression.ts` : enregistrer une prise, vendre, acheter, voyager.
   - `save.ts` : sauvegarde localStorage (version 3 : position du bateau sur la carte) avec migration des anciennes sauvegardes (v1 et v2 : bateau remis au port de sa zone).
@@ -52,7 +53,7 @@ Avant chaque PR : `npm run check` et `npm test` doivent passer.
   - `audio.ts` : tous les sons synthétisés en Web Audio (aucun fichier audio).
   - `gear.ts` : apparence de l'équipement (couleur de canne, appât, dés).
   - `simulate.ts` : joueur automatique pour mesurer le rythme de progression.
-- `src/lib/components/` : scène 3D Threlte et interface (`World.svelte` terrain et décor, `Port.svelte`, `PortMenu.svelte`, `Hud.svelte`, `MainMenu.svelte`, `FishBook.svelte`, `Player.svelte`, `Water.svelte`...).
+- `src/lib/components/` : scène 3D Threlte et interface (`fish/` modèles 3D des poissons, vignettes du carnet et visionneuse, `World.svelte` terrain et décor, `Port.svelte`, `PortMenu.svelte`, `Hud.svelte`, `MainMenu.svelte`, `FishBook.svelte`, `Player.svelte`, `Water.svelte`...).
 - `src/routes/+page.svelte` : le jeu. `src/routes/labo/` : page « Labo » sans 3D qui partage la sauvegarde et **sert de boutique** pour l'instant.
 
 Conventions : la logique va dans `src/lib/game/` avec des tests, l'affichage dans les composants. Les fonctions aléatoires prennent un `rng` en paramètre pour être testables. Les touches clavier utilisent `e.code` (marche en AZERTY et QWERTY).
@@ -103,6 +104,7 @@ Note : la demande initiale disait « péniche sur l'océan ». Une péniche est 
 - Chaque prise tire un **sexe** (mâle ♂ / femelle ♀), une **taille** (environ ±18 %, femelles un peu plus grandes) et un **poids** (proportionnel au cube de la taille).
 - **Records** par espèce : le plus long, le plus court, le plus lourd, le plus léger. Les battre affiche un tampon « RECORD ! », des confettis et un carillon. La première prise ne compte pas.
 - **Carnet des poissons** : bouton 📖 ou touche C. Silhouettes pour les poissons pas encore pêchés.
+- Les poissons sont des **modèles 3D low poly générés par le code** (pas de fichiers de modèles). La liste du carnet utilise des vignettes rendues une fois par espèce ; seul le poisson ouvert ou pêché a un modèle 3D animé.
 
 ## Direction artistique et ambiance
 
