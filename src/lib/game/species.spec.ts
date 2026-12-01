@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { PER_RARITY, SPECIES, SPECIES_BY_ID, pickSpecies, speciesIn } from './species';
-import { OPEN_ZONE_IDS, RARITIES } from './data';
+import { OPEN_ZONE_IDS, RARITIES, ZONE_IDS } from './data';
+import { REFERENCE } from './measures';
 
 describe('species catalog', () => {
 	it('has 20 different fish per zone with the expected rarity split', () => {
+		expect(OPEN_ZONE_IDS).toEqual([...ZONE_IDS]);
 		for (const zone of OPEN_ZONE_IDS) {
 			const fish = speciesIn(zone);
 			expect(fish).toHaveLength(20);
@@ -13,8 +15,8 @@ describe('species catalog', () => {
 	});
 
 	it('has unique ids and names across the whole game', () => {
-		expect(Object.keys(SPECIES_BY_ID)).toHaveLength(100);
-		expect(new Set(SPECIES.map((s) => s.name)).size).toBe(100);
+		expect(Object.keys(SPECIES_BY_ID)).toHaveLength(160);
+		expect(new Set(SPECIES.map((s) => s.name)).size).toBe(160);
 	});
 
 	it('makes the last fish of a rarity the rarest and most valuable', () => {
@@ -43,5 +45,15 @@ describe('pickSpecies', () => {
 		const pool = speciesIn('lac', 'commun');
 		expect(pickSpecies('lac', 'commun', () => 0).id).toBe(pool[0].id);
 		expect(pickSpecies('lac', 'commun', () => 0.9999).id).toBe(pool[pool.length - 1].id);
+	});
+});
+
+describe('reference measures', () => {
+	it('every species has a realistic reference size and weight', () => {
+		for (const s of SPECIES) {
+			expect(REFERENCE[s.name]).toBeDefined();
+			expect(s.reference.length).toBeGreaterThan(0);
+			expect(s.reference.weight).toBeGreaterThan(0);
+		}
 	});
 });

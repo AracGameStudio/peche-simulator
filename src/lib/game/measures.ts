@@ -34,7 +34,28 @@ export const REFERENCE: Record<string, [number, number]> = {
 	Hareng: [30, 0.25], Capelan: [16, 0.04], 'Merlan bleu': [30, 0.2], Tacaud: [30, 0.3], Églefin: [55, 1.8],
 	'Lieu noir': [75, 4], Cabillaud: [90, 8], Bonite: [60, 4], Germon: [100, 20], Sébaste: [40, 1.2], Lingue: [120, 10],
 	'Thon rouge': [220, 250], Coryphène: [100, 12], Flétan: [150, 50], Baudroie: [90, 15], 'Thon obèse': [160, 90],
-	'Requin mako': [300, 150], Espadon: [250, 200], Cœlacanthe: [180, 90], 'Marlin bleu': [330, 400]
+	'Requin mako': [300, 150], Espadon: [250, 200], Cœlacanthe: [180, 90], 'Marlin bleu': [330, 400],
+	// Marécage
+	Gambusie: [5, 0.002], Épinoche: [6, 0.003], Pseudorasbora: [8, 0.008], "Loche d'étang": [20, 0.08],
+	'Carassin commun': [25, 0.3], 'Umbre pygmée': [10, 0.01], 'Tanche dorée': [35, 0.9], 'Poisson-chat tacheté': [50, 2],
+	'Brochet vermiculé': [35, 0.5], 'Anguille des marais': [60, 0.5], 'Poisson-castor': [60, 2.5], Polyptère: [40, 0.6],
+	'Lépisosté osseux': [100, 4], 'Dipneuste africain': [100, 10], 'Poisson-chat bleu': [100, 20],
+	'Lépisosté alligator': [200, 60], 'Anguille électrique': [200, 20], Arapaïma: [250, 150],
+	'Brochet des brumes': [110, 12], 'Lépisosté fantôme': [250, 90],
+	// Tropiques
+	'Demoiselle bleue': [7, 0.01], 'Poisson-clown': [10, 0.02], 'Gobie néon': [5, 0.002], 'Sergent-major': [18, 0.15],
+	'Poisson-papillon': [18, 0.2], 'Poisson-chirurgien bleu': [25, 0.6], 'Poisson-ange royal': [25, 0.5],
+	'Baliste picasso': [25, 0.5], 'Poisson-lion': [35, 1], 'Vivaneau rouge': [60, 4], 'Poisson-perroquet': [50, 2.5],
+	'Poisson-coffre jaune': [40, 1], 'Carangue bleue': [80, 10], Barracuda: [140, 20], 'Murène javanaise': [250, 30],
+	'Requin pointe noire': [160, 25], Voilier: [300, 90], Napoléon: [180, 190], 'Raie manta': [500, 1400],
+	'Napoléon doré': [200, 220],
+	// Pôle
+	'Morue polaire': [25, 0.15], Lançon: [20, 0.02], Éperlan: [20, 0.05], Liparis: [12, 0.02],
+	'Chaboisseau arctique': [15, 0.05], Lycode: [30, 0.2], 'Morue ogac': [50, 1.5], Lompe: [40, 2],
+	'Raie arctique': [80, 5], 'Omble arctique': [60, 4], 'Flétan du Groenland': [80, 8], 'Poisson des glaces': [50, 1],
+	'Grenadier de roche': [80, 2], Chimère: [80, 2.5], 'Loup atlantique': [100, 15], 'Légine australe': [150, 60],
+	'Requin dormeur du Pacifique': [400, 500], 'Requin du Groenland': [500, 800], 'Esturgeon des glaces': [300, 250],
+	'Requin aurore': [450, 700]
 };
 
 export type Sex = 'male' | 'femelle';

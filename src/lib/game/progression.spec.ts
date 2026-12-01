@@ -31,12 +31,16 @@ describe('teleport', () => {
 		expect(state.player).toEqual(fishingSpot('lac'));
 	});
 
-	it('refuses zones that are not open yet', () => {
+	it('opens the marsh with the sea boat, the tropics and the pole with the ocean boat', () => {
 		const state = newGame();
-		state.boat = BOATS.length - 1;
-		expect(canEnter(state, 'ocean')).toBe(true);
-		expect(canEnter(state, 'pole')).toBe(false);
+		state.boat = ZONES.mer.requiredBoat;
+		expect(canEnter(state, 'marecage')).toBe(true);
+		expect(canEnter(state, 'tropiques')).toBe(false);
 		expect(teleport(state, 'pole')).toBe(false);
+		state.boat = ZONES.ocean.requiredBoat;
+		expect(canEnter(state, 'tropiques')).toBe(true);
+		expect(teleport(state, 'pole')).toBe(true);
+		expect(state.zone).toBe('pole');
 	});
 });
 
@@ -76,7 +80,7 @@ describe('buy', () => {
 	it('tells which zones the next boat opens', () => {
 		const state = newGame();
 		state.boat = 2;
-		expect(upgradeOffers(state).find((o) => o.id === 'boat')?.description).toBe('Débloque : Mer, Marécage (bientôt).');
+		expect(upgradeOffers(state).find((o) => o.id === 'boat')?.description).toBe('Débloque : Mer, Marécage.');
 	});
 
 	it('stops at max level', () => {

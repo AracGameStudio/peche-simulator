@@ -11,13 +11,17 @@ describe('decor', () => {
 
 	it('never puts trees, reeds or houses in the water', () => {
 		for (const d of decor) {
-			if (['tree', 'pine', 'palm', 'reed', 'house', 'snow'].includes(d.kind)) expect(isWater(d)).toBe(false);
+			if (['tree', 'pine', 'palm', 'reed', 'house', 'snow', 'deadtree', 'hut', 'penguin'].includes(d.kind)) expect(isWater(d)).toBe(false);
+			if (d.kind === 'lily') expect(isWater(d)).toBe(true);
 		}
 	});
 
 	it('has a town, a lock and a few hundred trees', () => {
 		expect(decor.filter((d) => d.kind === 'house')).toHaveLength(12);
 		expect(decor.filter((d) => d.kind === 'gate')).toHaveLength(2);
+		expect(decor.filter((d) => d.kind === 'lily').length).toBeGreaterThan(30);
+		expect(decor.filter((d) => d.kind === 'deadtree').length).toBeGreaterThan(5);
+		expect(decor.filter((d) => d.kind === 'penguin')).toHaveLength(9);
 		const trees = decor.filter((d) => d.kind === 'tree' || d.kind === 'pine').length;
 		expect(trees).toBeGreaterThan(150);
 		expect(trees).toBeLessThan(1500);

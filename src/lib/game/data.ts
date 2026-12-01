@@ -45,10 +45,10 @@ export const ZONES: Record<ZoneId, Zone> = {
 	lac: { id: 'lac', label: 'Lac', requiredBoat: 1, difficulty: 3, valueMultiplier: 2 },
 	fleuve: { id: 'fleuve', label: 'Fleuve', requiredBoat: 2, difficulty: 6, valueMultiplier: 3.5 },
 	mer: { id: 'mer', label: 'Mer', requiredBoat: 3, difficulty: 10, valueMultiplier: 6 },
-	marecage: { id: 'marecage', label: 'Marécage', requiredBoat: 3, difficulty: 8, valueMultiplier: 5, comingSoon: true },
+	marecage: { id: 'marecage', label: 'Marécage', requiredBoat: 3, difficulty: 8, valueMultiplier: 5 },
 	ocean: { id: 'ocean', label: 'Océan', requiredBoat: 4, difficulty: 15, valueMultiplier: 10 },
-	tropiques: { id: 'tropiques', label: 'Tropiques', requiredBoat: 4, difficulty: 17, valueMultiplier: 12, comingSoon: true },
-	pole: { id: 'pole', label: 'Pôle', requiredBoat: 4, difficulty: 19, valueMultiplier: 14, comingSoon: true }
+	tropiques: { id: 'tropiques', label: 'Tropiques', requiredBoat: 4, difficulty: 26, valueMultiplier: 12 },
+	pole: { id: 'pole', label: 'Pôle', requiredBoat: 4, difficulty: 36, valueMultiplier: 14 }
 };
 
 /** Zones où l'on peut déjà pêcher (les autres sont sur la carte mais fermées). */
