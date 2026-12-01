@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { T, useTask } from '@threlte/core';
-	import { SRGBColorSpace, TextureLoader, type Texture } from 'three';
+	import { TextureLoader } from 'three';
 	import { JUMP_TIME, secondsSinceReveal } from '$lib/game/fishing';
-	import { fishSpriteUrl, SPRITE_HEIGHT, SPRITE_WIDTH } from '$lib/game/sprite';
+	import { displayLength } from '$lib/game/fishModel';
+	import FishMesh from './fish/FishMesh.svelte';
 	import { RARITIES, RARITY_INFO } from '$lib/game/data';
 	import { CAST_DISTANCE } from '$lib/game/world';
 	import type { Fishing } from '$lib/game/fishing.svelte';
@@ -22,7 +23,6 @@
 				'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path d="M16 1 C17 12 20 15 31 16 C20 17 17 20 16 31 C15 20 12 17 1 16 C12 15 15 12 16 1Z" fill="white"/></svg>'
 			)
 	);
-	let texture = $state<Texture>();
 	let time = $state(0);
 
 	useTask((delta) => {
@@ -33,22 +33,19 @@
 	const visible = $derived(fishing.timeline.phase === 'result' && current !== null);
 	const t = $derived(secondsSinceReveal(fishing.timeline));
 
-	// Texture du sprite, rechargée seulement quand le poisson change.
-	$effect(() => {
-		if (!current) return;
-		const next = loader.load(fishSpriteUrl(current.species));
-		next.colorSpace = SRGBColorSpace;
-		texture = next;
-		return () => next.dispose();
-	});
-
 	const player = $derived(game.data.player);
 	const water = $derived({ x: player.x + 0.32, y: 0.05, z: player.z + CAST_DISTANCE });
 	const overHead = $derived({ x: player.x, y: deckY + 2.45, z: player.z + 0.1 });
 
-	/** Plus c'est rare, plus le poisson est montré en grand. */
+	/** Plus c'est rare, plus la ronde d'étincelles est large. */
 	const size = $derived(current ? 1 + RARITIES.indexOf(current.rarity) * 0.12 : 1);
-	const aspect = SPRITE_HEIGHT / SPRITE_WIDTH;
+	/** Longueur montrée : suit la taille mesurée de cette prise (fishModel.displayLength). */
+	const length = $derived(current ? displayLength(current.measure.length) : 1);
+	/**
+	 * Le groupe du bateau tourne avec son cap : on compense pour que le poisson
+	 * montre toujours son flanc à la caméra (au sud, en hauteur).
+	 */
+	const facing = $derived(-game.data.ship.heading);
 
 	const easeOutBack = (x: number) => 1 + 2.7 * Math.pow(x - 1, 3) + 1.7 * Math.pow(x - 1, 2);
 
@@ -110,11 +107,11 @@
 	{/if}
 
 	<!-- Le poisson -->
-	{#if texture}
-		<T.Sprite position={[fish.x, fish.y, fish.z]} scale={[1.6 * size * fish.scale, 1.6 * size * fish.scale * aspect, 1]}>
-			<T.SpriteMaterial map={texture} rotation={fish.spin} transparent depthTest={false} />
-		</T.Sprite>
-	{/if}
+	<T.Group position={[fish.x, fish.y, fish.z]} rotation.y={facing}>
+		<T.Group rotation.x={-0.55} rotation.z={fish.spin}>
+			<FishMesh species={current.species} length={length * fish.scale} castShadow />
+		</T.Group>
+	</T.Group>
 
 	<!-- Étincelles autour des prises rares et plus -->
 	{#if t > JUMP_TIME}

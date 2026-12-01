@@ -18,7 +18,7 @@ Puis ouvrir http://localhost:5173. On pilote son bateau avec ZQSD, WASD ou les f
 1. On lance ses dés (au départ 2d6). L'appât relance le plus mauvais dé, on garde le meilleur résultat.
 2. Score = somme des dés + bonus de la canne.
 3. Score effectif = score − difficulté de la zone. Il décide de la rareté : commun, peu commun, rare, épique, légendaire.
-4. Chaque zone (8 en tout) a 20 poissons (6 communs, 5 peu communs, 4 rares, 3 épiques, 2 légendaires). Dans une rareté, les premiers sortent plus souvent et valent moins. Valeur : valeur de la rareté × multiplicateur de la zone × 0,8 à 1,4. La liste est dans `src/lib/game/species.ts`, les sprites sont dessinés en SVG par `sprite.ts`.
+4. Chaque zone (8 en tout) a 20 poissons (6 communs, 5 peu communs, 4 rares, 3 épiques, 2 légendaires). Dans une rareté, les premiers sortent plus souvent et valent moins. Valeur : valeur de la rareté × multiplicateur de la zone × 0,8 à 1,4. La liste est dans `src/lib/game/species.ts`. Chaque poisson est un modèle 3D low poly (voir « Affichage des poissons »).
 5. On vend, et on achète : améliorer un dé (d4 → d6 → … → d20), ajouter un dé (6 max), canne, appât, bateau (débloque rivière → lac → fleuve → mer → océan, puis marécage avec le cargo, tropiques et pôle avec le chalutier). Toutes les zones sont sur la même carte : en entrant dans une zone, le bateau se transforme en celui de la zone (barque, bateau à moteur, péniche, cargo, chalutier hauturier...). Sans le bon bateau, on bute à la limite de la zone et un message dit lequel il faut. Le marécage est une zone annexe, plus facile que la mer ; les tropiques puis le pôle sont les défis de fin de partie, après l'océan.
 
 Tous les chiffres sont dans `src/lib/game/data.ts`. La page `/labo` (qui sert aussi de boutique pour l'instant) partage la sauvegarde du jeu et permet de jouer la boucle sans 3D, de voir les chances par zone et de lancer un joueur automatique pour mesurer le rythme.
@@ -29,6 +29,16 @@ Tous les chiffres sont dans `src/lib/game/data.ts`. La page `/labo` (qui sert au
 - Chaque poisson pêché a un sexe, une taille et un poids tirés autour de sa référence (`src/lib/game/measures.ts`) : taille ±18 % environ, femelles un peu plus grandes, poids proportionnel au cube de la taille avec un facteur d'embonpoint.
 - Le plus long, le plus court, le plus lourd et le plus léger de chaque espèce sont des records : les battre déclenche le tampon « RECORD ! », des confettis et un carillon. La première prise d'une espèce ne compte pas comme record.
 - La sauvegarde garde les stats par espèce et les 50 dernières prises.
+
+## Affichage des poissons
+
+Les poissons sont des **modèles 3D low poly générés par le code**, sans fichier de modèle ni image :
+
+- `src/lib/game/fishModel.ts` (logique pure, testée) traduit ce que `species.ts` dit de chaque espèce en paramètres 3D : archétype de corps, proportions, queue, nageoires, œil, couleurs, motif, barbillons. L'embonpoint de l'espèce (poids de référence rapporté au cube de sa longueur) rend les poissons lourds plus ronds. Une petite variation propre à chaque espèce évite que deux poissons du même archétype soient identiques.
+- 9 archétypes : **fuselé** (truites, perches, morues…), **élancé** (brochets, harengs, sandres…), **disque** (carpes, brèmes, poissons-papillons…), **plat** (sole, turbot, flétans, les deux yeux du même côté), **raie** (corps à plat et queue en fouet), **anguille** (anguilles, lamproies, murène…), **rostre** (espadon, marlin, voilier, lépisostés), **requin** (requins, esturgeon), **trapu** (silures, mérous, baudroie…).
+- `src/lib/components/fish/` crée les maillages : quelques centaines de triangles par poisson, facettes visibles (flat shading), couleurs portées par les sommets, une seule matière partagée. La géométrie de chaque espèce est mise en cache et libérée (`dispose`) quand plus rien ne l'affiche.
+- **Écran de prise** : le poisson jaillit en 3D dans la scène, à une taille qui suit sa longueur mesurée, puis apparaît dans la bulle où il nage sur place (la queue bat, le corps ondule). La bulle garde un seul canvas 3D pour toute la partie.
+- **Carnet** : la liste affiche des vignettes rendues une seule fois par espèce par un moteur 3D partagé (le défilement reste fluide) ; seul le poisson ouvert a son modèle 3D animé. Les poissons pas encore pêchés restent en silhouette. Dans la fiche et la bulle, un poisson plus grand ou plus petit que l'adulte typique de son espèce est montré plus grand ou plus petit.
 
 ## Ambiance
 

@@ -6,7 +6,7 @@
 	import { canEnter, inventoryValue, sellAll, teleport, zonesUnlockedBy } from '$lib/game/progression';
 	import { PORTS } from '$lib/game/map';
 	import { MAPS } from '$lib/game/world';
-	import { fishSpriteUrl } from '$lib/game/sprite';
+	import FishViewer from './fish/FishViewer.svelte';
 	import { captionFor } from '$lib/game/captions';
 	import { RECORD_LABELS, SEX_LABEL, SEX_SYMBOL, formatLength, formatWeight } from '$lib/game/measures';
 	import { JUMP_TIME, secondsSinceReveal } from '$lib/game/fishing';
@@ -151,8 +151,6 @@
 	</div>
 
 	{#if showResult && fishing.current}
-		{@const c = fishing.current}
-		{@const info = RARITY_INFO[c.rarity]}
 		{#if fishing.records.length}
 			<!-- Record personnel : tampon « RECORD ! » et pluie de confettis. -->
 			<div class="record">
@@ -167,9 +165,19 @@
 				</div>
 			</div>
 		{/if}
-		<!-- Bulle de prise : apparaît quand le pingouin brandit son poisson. -->
-		<div class="catch rarity-{c.rarity}" style:--rarity={info.color}>
-			<img class="sprite" src={fishSpriteUrl(c.species)} alt="" width="120" height="72" />
+	{/if}
+
+	<!--
+		Bulle de prise : visible quand le pingouin brandit son poisson. Elle reste en place
+		ensuite (cachée) pour garder un seul canvas 3D pendant toute la partie.
+	-->
+	{#if fishing.current}
+		{@const c = fishing.current}
+		{@const info = RARITY_INFO[c.rarity]}
+		<div class="catch rarity-{c.rarity}" class:shown={showResult} style:--rarity={info.color} aria-hidden={!showResult}>
+			<div class="sprite">
+				<FishViewer species={showResult ? c.species : null} lengthCm={c.measure.length} />
+			</div>
 			<div class="text">
 				<div class="tags">
 					<span class="rarity">{info.label}</span>
@@ -332,6 +340,10 @@
 		text-shadow: none;
 		border: 4px solid var(--rarity);
 		box-shadow: 0 6px 0 rgba(0, 0, 0, 0.15);
+		visibility: hidden;
+	}
+	.catch.shown {
+		visibility: visible;
 		animation: pop 0.4s cubic-bezier(0.2, 1.6, 0.5, 1);
 	}
 	/* Petite queue de bulle qui pointe vers le pingouin, au-dessus. */
@@ -349,9 +361,8 @@
 	}
 	.sprite {
 		flex: none;
-		width: 110px;
-		height: auto;
-		animation: wiggle 1.2s ease-in-out infinite;
+		width: 140px;
+		height: 90px;
 	}
 	.tags {
 		display: flex;
@@ -482,7 +493,7 @@
 	.rarity-legendaire {
 		box-shadow: 0 0 24px var(--rarity);
 	}
-	.rarity-legendaire {
+	.catch.shown.rarity-legendaire {
 		animation:
 			pop 0.35s cubic-bezier(0.2, 1.6, 0.5, 1),
 			glow 1.2s ease-in-out infinite alternate;
@@ -547,15 +558,6 @@
 		to {
 			transform: translateX(-50%) scale(1);
 			opacity: 1;
-		}
-	}
-	@keyframes wiggle {
-		0%,
-		100% {
-			transform: rotate(-4deg);
-		}
-		50% {
-			transform: rotate(4deg) translateY(-2px);
 		}
 	}
 	@keyframes glow {
