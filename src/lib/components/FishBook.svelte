@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	/** Carnet des poissons : les 100 espèces, leurs mensurations de référence, tes records et tes dernières prises. */
-	import { RARITY_INFO, ZONES, ZONE_IDS, type ZoneId } from '$lib/game/data';
+	import { RARITY_INFO, ZONES, OPEN_ZONE_IDS, type ZoneId } from '$lib/game/data';
 	import { SPECIES, SPECIES_BY_ID, speciesIn } from '$lib/game/species';
 	import { fishSpriteUrl } from '$lib/game/sprite';
 	import { MAPS } from '$lib/game/world';
@@ -98,7 +98,7 @@
 			</div>
 		{:else}
 			<nav class="tabs">
-				{#each ZONE_IDS as z (z)}
+				{#each OPEN_ZONE_IDS as z (z)}
 					<button class:current={z === zone} onclick={() => (zone = z)}>
 						{ZONES[z].label} <small>{speciesIn(z).filter((s) => game.data.journal[s.id]).length}/20</small>
 					</button>

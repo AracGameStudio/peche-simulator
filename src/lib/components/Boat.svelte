@@ -14,28 +14,48 @@
 		lac: '#f2f2ee',
 		fleuve: '#2f4f3a',
 		mer: '#a8322d',
-		ocean: '#2b5c8a'
+		ocean: '#2b5c8a',
+		marecage: '#4f6b3a',
+		tropiques: '#f4f1ea',
+		pole: '#c0392b'
 	};
 	const DECK_COLORS: Record<ZoneId, string> = {
 		riviere: '#b07a45',
 		lac: '#c9a46a',
 		fleuve: '#8c6a43',
 		mer: '#6f7a80',
-		ocean: '#9a8a6a'
+		ocean: '#9a8a6a',
+		marecage: '#8a7a50',
+		tropiques: '#c9a46a',
+		pole: '#7a8a90'
 	};
 	const CONTAINER_COLORS = ['#d35400', '#2471a3', '#1e8449', '#b7950b', '#7d3c98', '#c0392b'];
 </script>
 
-<!-- Coque : dépasse un peu sous l'eau, le pont est sur le dessus (y = hull.height). -->
-<T.Mesh position.y={(hull.height - 0.35) / 2} castShadow receiveShadow>
-	<T.BoxGeometry args={[hull.length, hull.height + 0.35, hull.width]} />
-	<T.MeshStandardMaterial color={HULL_COLORS[zone]} flatShading />
-</T.Mesh>
-<!-- Proue en pointe, côté +x. -->
-<T.Mesh position={[hull.length / 2, (hull.height - 0.35) / 2, 0]} rotation.y={Math.PI / 4} castShadow>
-	<T.BoxGeometry args={[hull.width / Math.SQRT2, hull.height + 0.35, hull.width / Math.SQRT2]} />
-	<T.MeshStandardMaterial color={HULL_COLORS[zone]} flatShading />
-</T.Mesh>
+{#if zone === 'tropiques'}
+	<!-- Catamaran : deux flotteurs sous une plateforme. -->
+	{#each [-1, 1] as side (side)}
+		<T.Mesh position={[0, (hull.height - 0.35) / 2 - 0.1, side * (hull.width / 2 - 0.4)]} castShadow>
+			<T.BoxGeometry args={[hull.length, hull.height + 0.15, 0.8]} />
+			<T.MeshStandardMaterial color={HULL_COLORS[zone]} flatShading />
+		</T.Mesh>
+		<T.Mesh position={[hull.length / 2, (hull.height - 0.35) / 2 - 0.1, side * (hull.width / 2 - 0.4)]} rotation.y={Math.PI / 4} castShadow>
+			<T.BoxGeometry args={[0.56, hull.height + 0.15, 0.56]} />
+			<T.MeshStandardMaterial color={HULL_COLORS[zone]} flatShading />
+		</T.Mesh>
+	{/each}
+{:else}
+	<!-- Coque : dépasse un peu sous l'eau, le pont est sur le dessus (y = hull.height). -->
+	<T.Mesh position.y={(hull.height - 0.35) / 2} castShadow receiveShadow>
+		<T.BoxGeometry args={[hull.length, hull.height + 0.35, hull.width]} />
+		<T.MeshStandardMaterial color={HULL_COLORS[zone]} flatShading />
+	</T.Mesh>
+	<!-- Proue en pointe, côté +x. -->
+	<T.Mesh position={[hull.length / 2, (hull.height - 0.35) / 2, 0]} rotation.y={Math.PI / 4} castShadow>
+		<T.BoxGeometry args={[hull.width / Math.SQRT2, hull.height + 0.35, hull.width / Math.SQRT2]} />
+		<T.MeshStandardMaterial color={HULL_COLORS[zone]} flatShading />
+	</T.Mesh>
+{/if}
 <!-- Pont -->
 <T.Mesh position.y={hull.height + 0.01} receiveShadow>
 	<T.BoxGeometry args={[hull.length - 0.1, 0.03, hull.width - 0.1]} />
@@ -150,5 +170,59 @@
 	<T.Mesh position={[-4.2, hull.height + 0.2, -0.9]} castShadow>
 		<T.DodecahedronGeometry args={[0.4, 0]} />
 		<T.MeshStandardMaterial color="#3d6b4f" flatShading />
+	</T.Mesh>
+{:else if zone === 'marecage'}
+	<!-- Hydroglisseur : grande hélice dans une cage à l'arrière, siège surélevé. -->
+	<T.Group position={[-hull.length / 2 + 0.2, hull.height + 0.75, 0]}>
+		<T.Mesh rotation.z={Math.PI / 2}>
+			<T.TorusGeometry args={[0.6, 0.05, 4, 12]} />
+			<T.MeshStandardMaterial color="#d8d8d0" metalness={0.5} />
+		</T.Mesh>
+		{#each [0, 1, 2] as i (i)}
+			<T.Mesh rotation.x={(i / 3) * Math.PI * 2}>
+				<T.BoxGeometry args={[0.04, 1.05, 0.12]} />
+				<T.MeshStandardMaterial color="#3a3a3a" />
+			</T.Mesh>
+		{/each}
+	</T.Group>
+	<T.Mesh position={[-hull.length / 2 + 0.75, hull.height + 0.35, 0]} castShadow>
+		<T.BoxGeometry args={[0.5, 0.7, 0.6]} />
+		<T.MeshStandardMaterial color="#2b2b2b" flatShading />
+	</T.Mesh>
+	<T.Mesh position={[0.9, hull.height + 0.35, 0]} castShadow>
+		<T.BoxGeometry args={[0.45, 0.5, 0.7]} />
+		<T.MeshStandardMaterial color="#c8a13a" flatShading />
+	</T.Mesh>
+{:else if zone === 'tropiques'}
+	<!-- Catamaran : mât et grande voile blanche. -->
+	<T.Mesh position={[0.6, hull.height + 2.5, 0]} castShadow>
+		<T.CylinderGeometry args={[0.06, 0.08, 5, 6]} />
+		<T.MeshStandardMaterial color="#d8d8d0" metalness={0.4} />
+	</T.Mesh>
+	<T.Mesh position={[-0.4, hull.height + 2.3, 0]} castShadow>
+		<T.BoxGeometry args={[1.9, 3.8, 0.04]} />
+		<T.MeshStandardMaterial color="#fbfbf6" flatShading />
+	</T.Mesh>
+	<T.Mesh position={[-1.6, hull.height + 0.3, -hull.width / 2 + 0.5]} castShadow>
+		<T.BoxGeometry args={[0.8, 0.12, 0.8]} />
+		<T.MeshStandardMaterial color="#e84a8a" flatShading />
+	</T.Mesh>
+{:else if zone === 'pole'}
+	<!-- Brise-glace : étrave renforcée, superstructure blanche et cheminée jaune. -->
+	<T.Mesh position={[hull.length / 2 - 0.4, hull.height - 0.5, 0]}>
+		<T.BoxGeometry args={[1.2, 0.3, hull.width + 0.05]} />
+		<T.MeshStandardMaterial color="#2b2b2b" flatShading />
+	</T.Mesh>
+	<T.Mesh position={[2.6, hull.height + 1, 0]} castShadow>
+		<T.BoxGeometry args={[3.2, 2, hull.width - 0.5]} />
+		<T.MeshStandardMaterial color="#f2f2ee" flatShading />
+	</T.Mesh>
+	<T.Mesh position={[2.6, hull.height + 1.6, hull.width / 2 - 0.24]}>
+		<T.BoxGeometry args={[2.8, 0.4, 0.02]} />
+		<T.MeshStandardMaterial color="#2b3a42" />
+	</T.Mesh>
+	<T.Mesh position={[1.4, hull.height + 2.6, 0]} castShadow>
+		<T.CylinderGeometry args={[0.4, 0.45, 1.4, 8]} />
+		<T.MeshStandardMaterial color="#f0c040" flatShading />
 	</T.Mesh>
 {/if}

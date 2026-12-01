@@ -175,7 +175,10 @@ const WATER_SOUNDS: Record<ZoneId, WaterSound> = {
 	lac: { filter: 'lowpass', frequency: 450, level: 0.05, swell: 0.025, rate: 0.15, gulls: [16, 28] },
 	fleuve: { filter: 'lowpass', frequency: 800, level: 0.07, swell: 0.03, rate: 0.35, gulls: [10, 20] },
 	mer: { filter: 'lowpass', frequency: 900, level: 0.1, swell: 0.08, rate: 0.12, gulls: [4, 9] },
-	ocean: { filter: 'lowpass', frequency: 650, level: 0.13, swell: 0.1, rate: 0.08, gulls: [7, 14] }
+	ocean: { filter: 'lowpass', frequency: 650, level: 0.13, swell: 0.1, rate: 0.08, gulls: [7, 14] },
+	marecage: { filter: 'lowpass', frequency: 600, level: 0.05, swell: 0.02, rate: 0.2, gulls: [25, 40] },
+	tropiques: { filter: 'lowpass', frequency: 1000, level: 0.09, swell: 0.07, rate: 0.14, gulls: [6, 12] },
+	pole: { filter: 'lowpass', frequency: 500, level: 0.11, swell: 0.08, rate: 0.1, gulls: [12, 22] }
 };
 
 let water: { source: AudioBufferSourceNode; filter: BiquadFilterNode; gain: GainNode; lfo: OscillatorNode; depth: GainNode } | null = null;

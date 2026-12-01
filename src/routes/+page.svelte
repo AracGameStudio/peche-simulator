@@ -5,23 +5,23 @@
 	import Hud from '$lib/components/Hud.svelte';
 	import MainMenu from '$lib/components/MainMenu.svelte';
 	import FishBook from '$lib/components/FishBook.svelte';
+	import PortMenu from '$lib/components/PortMenu.svelte';
 	import { setAmbienceZone, startAmbience } from '$lib/game/audio';
 	import { Game } from '$lib/game/game.svelte';
 	import { Keyboard } from '$lib/game/input.svelte';
 	import { Fishing } from '$lib/game/fishing.svelte';
-	import { canFishFrom } from '$lib/game/movement';
-	import { MAPS } from '$lib/game/world';
 
 	const game = new Game();
 	const keyboard = new Keyboard();
 	const fishing = new Fishing();
 
-	const nearSpot = $derived(canFishFrom(game.data.player, MAPS[game.data.zone].deck));
-
 	/** Écran affiché : le menu de lancement, ou le jeu. */
 	let screen = $state<'menu' | 'credits' | 'bye' | 'game'>('menu');
 	const playing = $derived(screen === 'game');
 	let bookOpen = $state(false);
+	let portOpen = $state(false);
+	/** On pilote seulement quand aucun menu n'est ouvert. */
+	const sailing = $derived(playing && !bookOpen && !portOpen);
 
 	function play() {
 		screen = 'game';
@@ -39,17 +39,34 @@
 		setAmbienceZone(game.data.zone);
 	});
 
+	/** Pêcher arrête le bateau net et lance la ligne. */
 	function fish() {
-		if (playing && nearSpot) fishing.start(game);
+		if (!sailing || fishing.busy) return;
+		game.stop();
+		keyboard.reset();
+		fishing.start(game);
 	}
 
-	// On range le résultat dès qu'on quitte le bastingage.
+	function openPort() {
+		if (!sailing || fishing.busy || !game.port) return;
+		game.stop();
+		keyboard.reset();
+		fishing.dismiss();
+		portOpen = true;
+	}
+
+	// On range le résultat dès que le bateau repart.
 	$effect(() => {
-		if (!nearSpot) fishing.dismiss();
+		if (game.moving) fishing.dismiss();
+	});
+
+	// Le port s'éloigne (téléportation, nouvelle partie) : on ferme son menu.
+	$effect(() => {
+		if (!game.port) portOpen = false;
 	});
 
 	function onkeydown(e: KeyboardEvent) {
-		if (!playing || bookOpen) return;
+		if (!playing || bookOpen || portOpen) return;
 		if (e.code === 'KeyC') {
 			bookOpen = true;
 			keyboard.reset();
@@ -63,6 +80,10 @@
 		if ((e.code === 'KeyE' || e.code === 'Space') && !e.repeat) {
 			e.preventDefault();
 			fish();
+			return;
+		}
+		if (e.code === 'KeyP' && !e.repeat) {
+			openPort();
 			return;
 		}
 		keyboard.handle(e, true);
@@ -88,12 +109,15 @@
 
 <main>
 	<Canvas shadows>
-		<Scene {game} {keyboard} {fishing} />
+		<Scene {game} {keyboard} {fishing} {sailing} />
 	</Canvas>
 	{#if playing}
-		<Hud {game} {fishing} {nearSpot} onfish={fish} onmenu={() => (screen = 'menu')} onbook={() => ((bookOpen = true), keyboard.reset())} />
+		<Hud {game} {fishing} onfish={fish} onport={openPort} onmenu={() => (screen = 'menu')} onbook={() => ((bookOpen = true), keyboard.reset())} />
 		{#if bookOpen}
 			<FishBook {game} onclose={() => (bookOpen = false)} />
+		{/if}
+		{#if portOpen && game.port}
+			<PortMenu {game} port={game.port} onclose={() => (portOpen = false)} ontravel={() => (portOpen = false)} />
 		{/if}
 	{:else}
 		<MainMenu bind:screen={screen as 'menu' | 'credits' | 'bye'} onplay={play} onquit={quit} />

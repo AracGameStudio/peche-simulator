@@ -1,0 +1,172 @@
+import { WORLD_SCALE } from './data';
+import {
+	ICE,
+	ICEBERGS,
+	ISLAND,
+	LOCK_GATES,
+	PORTS,
+	REEF,
+	REGIONS,
+	TOWN,
+	WORLD_DEPTH,
+	WORLD_WIDTH,
+	contains,
+	inBounds,
+	isWater,
+	type Vec2
+} from './map';
+
+/**
+ * Décor du monde, placé une fois pour toutes avec un générateur
+ * pseudo-aléatoire fixe : le monde est le même à chaque partie.
+ */
+
+export type DecorKind = 'tree' | 'pine' | 'palm' | 'reed' | 'house' | 'rock' | 'iceberg' | 'snow' | 'buoy' | 'lighthouse' | 'gate' | 'mountain';
+
+export interface Decor {
+	kind: DecorKind;
+	x: number;
+	z: number;
+	/** Échelle (ou rayon pour les rochers, icebergs et montagnes). */
+	s: number;
+	/** Rotation Y. */
+	rot: number;
+	/** Variante de couleur (index dans une palette). */
+	v: number;
+}
+
+function seeded(seed: number) {
+	return () => {
+		seed = (seed * 16807) % 2147483647;
+		return (seed - 1) / 2147483646;
+	};
+}
+
+const px = (x: number, y: number): Vec2 => ({ x: x * WORLD_SCALE, z: y * WORLD_SCALE });
+const inTown = (q: Vec2) => q.x >= TOWN.min.x && q.x <= TOWN.max.x && q.z >= TOWN.min.z && q.z <= TOWN.max.z;
+const nearPort = (q: Vec2, r: number) => Object.values(PORTS).some((p) => Math.hypot(q.x - p.dock.x, q.z - p.dock.z) < r);
+
+/** Distance (approchée) jusqu'à l'eau la plus proche, ou Infinity au-delà de `max`. */
+function waterWithin(q: Vec2, max: number): number {
+	for (let r = 1.5; r <= max; r += 2.5) {
+		for (let k = 0; k < 8; k++) {
+			const a = (k / 8) * Math.PI * 2;
+			if (isWater({ x: q.x + Math.cos(a) * r, z: q.z + Math.sin(a) * r })) return r;
+		}
+	}
+	return Infinity;
+}
+
+export function buildDecor(): Decor[] {
+	const rand = seeded(20261201);
+	const list: Decor[] = [];
+	const add = (kind: DecorKind, q: Vec2, s = 1, v = 0) => list.push({ kind, x: q.x, z: q.z, s, rot: rand() * Math.PI * 2, v });
+
+	// Arbres le long des rives (pas partout : seulement près de l'eau, là où l'on navigue).
+	const STEP = 5;
+	for (let x = STEP / 2; x < WORLD_WIDTH; x += STEP) {
+		for (let z = STEP / 2; z < WORLD_DEPTH; z += STEP) {
+			const q = { x: x + (rand() - 0.5) * STEP, z: z + (rand() - 0.5) * STEP };
+			if (!inBounds(q) || isWater(q) || inTown(q) || nearPort(q, 4)) continue;
+			if (contains(ICE, q)) {
+				if (rand() < 0.08 && waterWithin(q, 10) < Infinity) add('snow', q, 0.8 + rand() * 0.8);
+				continue;
+			}
+			if (contains(ISLAND, q)) {
+				if (rand() < 0.35) add('palm', q, 0.9 + rand() * 0.5);
+				continue;
+			}
+			if (REEF.some((r) => contains(r, q)) || ICEBERGS.some((r) => contains(r, q))) continue;
+			const distance = waterWithin(q, 14);
+			if (distance === Infinity || distance < 2) continue;
+			if (rand() < 0.5) add(rand() < 0.25 ? 'pine' : 'tree', q, 0.8 + rand() * 0.7, Math.floor(rand() * 3));
+		}
+	}
+
+	// Roseaux sur les deux rives de la rivière et autour du lac.
+	const river = REGIONS.find((r) => r.zone === 'riviere')!.shape;
+	if (river.kind === 'river') {
+		for (let i = 1; i < river.points.length; i++) {
+			const a = river.points[i - 1];
+			const b = river.points[i];
+			const length = Math.hypot(b.x - a.x, b.z - a.z);
+			const nx = -(b.z - a.z) / length;
+			const nz = (b.x - a.x) / length;
+			for (let t = 0; t < length; t += 2.2) {
+				for (const side of [-1, 1]) {
+					if (rand() < 0.45) continue;
+					const offset = river.width / 2 + 0.4 + rand() * 0.6;
+					const q = { x: a.x + ((b.x - a.x) * t) / length + nx * offset * side, z: a.z + ((b.z - a.z) * t) / length + nz * offset * side };
+					if (!isWater(q) && !inTown(q)) add('reed', q, 0.6 + rand() * 0.6);
+				}
+			}
+		}
+	}
+
+	// La ville de départ : deux rangées de maisons.
+	for (let i = 0; i < 12; i++) {
+		const col = i % 6;
+		const row = Math.floor(i / 6);
+		const q = {
+			x: TOWN.min.x + 8 + col * ((TOWN.max.x - TOWN.min.x - 16) / 5) + (rand() - 0.5) * 3,
+			z: TOWN.min.z + 10 + row * 16 + (rand() - 0.5) * 3
+		};
+		add('house', q, 1 + rand() * 0.6, i % 4);
+	}
+
+	// Rochers du récif, icebergs, bouées en mer, phare au port de la mer, portes de l'écluse.
+	for (const rock of REEF) if (rock.kind === 'circle') add('rock', rock.center, rock.r);
+	for (const berg of ICEBERGS) if (berg.kind === 'circle') add('iceberg', berg.center, berg.r);
+	for (const [x, y] of [
+		[300, 300],
+		[520, 330],
+		[150, 400],
+		[860, 420]
+	] as [number, number][])
+		add('buoy', px(x, y), 1, list.length % 2);
+	add('lighthouse', px(208, 222));
+	for (const gate of LOCK_GATES) list.push({ kind: 'gate', x: gate.x, z: gate.z, s: 1, rot: 0, v: 0 });
+
+	// Montagnes au loin, derrière le lac.
+	for (const [x, y, r] of [
+		[40, 30, 22],
+		[100, 12, 18],
+		[28, 190, 20],
+		[262, 14, 16]
+	] as [number, number, number][])
+		add('mountain', px(x, y), r * WORLD_SCALE);
+
+	return list;
+}
+
+/** Taille des carrés de décor : on n'affiche que ceux proches du bateau. */
+export const DECOR_CHUNK = 40;
+
+export function chunkKey(x: number, z: number): string {
+	return `${Math.floor(x / DECOR_CHUNK)},${Math.floor(z / DECOR_CHUNK)}`;
+}
+
+/** Range le décor par carré (les montagnes, visibles de loin, à part). */
+export function chunkDecor(decor: Decor[]): { chunks: Map<string, Decor[]>; always: Decor[] } {
+	const chunks = new Map<string, Decor[]>();
+	const always: Decor[] = [];
+	for (const d of decor) {
+		if (d.kind === 'mountain' || d.kind === 'lighthouse') {
+			always.push(d);
+			continue;
+		}
+		const key = chunkKey(d.x, d.z);
+		if (!chunks.has(key)) chunks.set(key, []);
+		chunks.get(key)!.push(d);
+	}
+	return { chunks, always };
+}
+
+/** Carrés autour d'un point (le carré du bateau et ses voisins). */
+export function chunksAround(x: number, z: number, radius = 2): string[] {
+	const cx = Math.floor(x / DECOR_CHUNK);
+	const cz = Math.floor(z / DECOR_CHUNK);
+	const keys: string[] = [];
+	for (let i = -radius; i <= radius; i++) for (let j = -radius; j <= radius; j++) keys.push(`${cx + i},${cz + j}`);
+	return keys;
+}

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { buy, castLine, inventoryValue, sellAll, travel, upgradeOffers } from './progression';
+import { buy, canEnter, castLine, inventoryValue, sellAll, teleport, upgradeOffers } from './progression';
 import { newGame } from './save';
 import { BOATS, RODS, ZONES, addDieCost } from './data';
 import { simulate } from './simulate';
-import { spawnPoint } from './world';
+import { fishingSpot } from './world';
+import { shipAtPort } from './navigation';
 
 describe('castLine and selling', () => {
 	it('adds the catch to the inventory and journal, then sells it', () => {
@@ -19,13 +20,23 @@ describe('castLine and selling', () => {
 	});
 });
 
-describe('travel', () => {
-	it('needs the right boat', () => {
+describe('teleport', () => {
+	it('needs the right boat and docks at the port of the zone', () => {
 		const state = newGame();
-		expect(travel(state, 'lac')).toBe(false);
+		expect(teleport(state, 'lac')).toBe(false);
 		state.boat = ZONES.lac.requiredBoat;
-		expect(travel(state, 'lac')).toBe(true);
+		expect(teleport(state, 'lac')).toBe(true);
 		expect(state.zone).toBe('lac');
+		expect(state.ship).toEqual(shipAtPort('lac'));
+		expect(state.player).toEqual(fishingSpot('lac'));
+	});
+
+	it('refuses zones that are not open yet', () => {
+		const state = newGame();
+		state.boat = BOATS.length - 1;
+		expect(canEnter(state, 'ocean')).toBe(true);
+		expect(canEnter(state, 'pole')).toBe(false);
+		expect(teleport(state, 'pole')).toBe(false);
 	});
 });
 
@@ -52,12 +63,20 @@ describe('buy', () => {
 		expect(before - state.money).toBe(cost);
 	});
 
-	it('buying a boat takes you to the zone it unlocks, on its deck', () => {
+	it('buying a boat unlocks zones but leaves you where you are', () => {
 		const state = newGame();
+		const ship = { ...state.ship };
 		state.money = BOATS[1].cost;
 		expect(buy(state, 'boat')).toBe(true);
-		expect(state.zone).toBe('lac');
-		expect(state.player).toEqual(spawnPoint('lac'));
+		expect(state.zone).toBe('riviere');
+		expect(state.ship).toEqual(ship);
+		expect(canEnter(state, 'lac')).toBe(true);
+	});
+
+	it('tells which zones the next boat opens', () => {
+		const state = newGame();
+		state.boat = 2;
+		expect(upgradeOffers(state).find((o) => o.id === 'boat')?.description).toBe('Débloque : Mer, Marécage (bientôt).');
 	});
 
 	it('stops at max level', () => {

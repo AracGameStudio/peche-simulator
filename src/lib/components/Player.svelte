@@ -2,30 +2,20 @@
 	import { T, useTask } from '@threlte/core';
 	import type { BufferGeometry } from 'three';
 	import { Vector3 } from 'three';
-	import { facingAngle, inputDirection, step } from '$lib/game/movement';
-	import { CAST_DISTANCE, MAPS, PLAYER_SPEED } from '$lib/game/world';
+	import { CAST_DISTANCE } from '$lib/game/world';
 	import { JUMP_TIME, secondsSinceReveal } from '$lib/game/fishing';
 	import { BAIT_KINDS, ROD_LOOKS } from '$lib/game/gear';
 	import BaitModel from './BaitModel.svelte';
 	import type { Game } from '$lib/game/game.svelte';
-	import type { Keyboard } from '$lib/game/input.svelte';
 	import type { Fishing } from '$lib/game/fishing.svelte';
 
-	let {
-		game,
-		keyboard,
-		fishing,
-		deckY
-	}: { game: Game; keyboard: Keyboard; fishing: Fishing; deckY: number } = $props();
-
-	const deck = $derived(MAPS[game.data.zone].deck);
+	let { game, fishing, deckY }: { game: Game; fishing: Fishing; deckY: number } = $props();
 	const rodLook = $derived(ROD_LOOKS[game.data.rod] ?? ROD_LOOKS[0]);
 	const bait = $derived(BAIT_KINDS[game.data.bait] ?? 'pain');
 
 	const ROD_LENGTH = 1.6;
 	const HAND = { x: 0.32, y: 0.75, z: 0.1 };
 
-	let rotation = $state(0);
 	let bob = $state(0);
 	let time = $state(0);
 	let lineGeometry = $state<BufferGeometry>();
@@ -92,28 +82,14 @@
 		}
 	});
 
+	/** Le pingouin reste au bastingage : il regarde la proue quand on navigue, l'eau sinon. */
+	const rotation = $derived(game.moving && !holdingRod ? Math.PI / 2 : 0);
+
 	useTask((delta) => {
 		time += delta;
 		fishing.update(delta);
-
-		if (holdingRod) {
-			rotation = 0; // face à l'eau
-			if (fishing.busy) return;
-		}
-
-		const direction = inputDirection(keyboard.state);
-		const angle = facingAngle(direction);
-		if (angle === null) {
-			bob = 0;
-			// Si on arrive d'une autre carte, on se remet sur le pont.
-			const clamped = step(game.data.player, keyboard.state, PLAYER_SPEED, delta, deck);
-			if (clamped.x !== player.x || clamped.z !== player.z) game.data.player = clamped;
-		} else {
-			rotation = angle;
-			bob += delta * 12;
-			game.data.player = step(game.data.player, keyboard.state, PLAYER_SPEED, delta, deck);
-		}
-
+		// Il se dandine un peu quand le bateau avance.
+		bob = game.moving && !holdingRod ? bob + delta * 6 : 0;
 		lineGeometry?.setFromPoints([rodTip, bobber]);
 	});
 

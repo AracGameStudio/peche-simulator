@@ -1,22 +1,28 @@
 import type { Vec2 } from './movement';
-import { spawnPoint } from './world';
+import { fishingSpot } from './world';
+import { shipAtPort, shipFits, type Ship } from './navigation';
 import { migrateFishId } from './species';
 import { LOG_LIMIT, type CatchEntry, type SpeciesStats } from './measures';
-import { STARTING_DICE, ZONE_IDS, DIE_FACES, RODS, BAITS, BOATS, MAX_DICE, type ZoneId } from './data';
+import { STARTING_DICE, ZONE_IDS, DIE_FACES, RODS, BAITS, BOATS, MAX_DICE, boatCanEnter, type ZoneId } from './data';
 
 export const SAVE_KEY = 'peche-simulator:save';
-export const SAVE_VERSION = 2;
+/** v3 : monde ouvert, on retient la position du bateau sur la carte. */
+export const SAVE_VERSION = 3;
 
 /** Tout ce qui doit survivre à un rechargement de page. */
 export interface SaveData {
 	version: number;
 	money: number;
+	/** Place du pingouin sur le pont (repère du bateau). */
 	player: Vec2;
+	/** Position et cap du bateau sur la carte du monde. */
+	ship: Ship;
 	/** Nombre de faces de chaque dé possédé. */
 	dice: number[];
 	rod: number;
 	bait: number;
 	boat: number;
+	/** Zone où se trouve le bateau : elle décide du modèle de bateau et des poissons. */
 	zone: ZoneId;
 	/** Poissons pas encore vendus, par identifiant (zone:rareté). */
 	inventory: Record<string, number>;
@@ -33,7 +39,8 @@ export function newGame(): SaveData {
 	return {
 		version: SAVE_VERSION,
 		money: 0,
-		player: spawnPoint('riviere'),
+		player: fishingSpot('riviere'),
+		ship: shipAtPort('riviere'),
 		dice: [...STARTING_DICE],
 		rod: 0,
 		bait: 0,
@@ -107,6 +114,12 @@ function parseLog(value: unknown): Record<string, CatchEntry[]> {
 	return result;
 }
 
+function parseShip(value: unknown): Ship | null {
+	const ship = value as Partial<Ship> | undefined;
+	if (!ship || !isFiniteNumber(ship.x) || !isFiniteNumber(ship.z) || !isFiniteNumber(ship.heading)) return null;
+	return { x: ship.x, z: ship.z, heading: ship.heading };
+}
+
 /** Lit une sauvegarde brute ; renvoie une nouvelle partie si elle est absente ou corrompue. */
 export function parseSave(raw: string | null): SaveData {
 	if (!raw) return newGame();
@@ -117,7 +130,7 @@ export function parseSave(raw: string | null): SaveData {
 		return newGame();
 	}
 	if (!data || typeof data !== 'object') return newGame();
-	if (data.version !== 1 && data.version !== SAVE_VERSION) return newGame();
+	if (data.version !== 1 && data.version !== 2 && data.version !== SAVE_VERSION) return newGame();
 
 	const player = data.player as Partial<Vec2> | undefined;
 	if (!isFiniteNumber(data.money) || !isFiniteNumber(player?.x) || !isFiniteNumber(player?.z)) {
@@ -127,11 +140,18 @@ export function parseSave(raw: string | null): SaveData {
 	// Les champs absents (sauvegarde v1) ou invalides reprennent leur valeur de départ.
 	const fresh = newGame();
 	const boat = isLevel(data.boat, BOATS.length - 1) ? data.boat : fresh.boat;
-	const zone = (ZONE_IDS as readonly unknown[]).includes(data.zone) ? (data.zone as ZoneId) : fresh.zone;
+	const savedZone = (ZONE_IDS as readonly unknown[]).includes(data.zone) ? (data.zone as ZoneId) : fresh.zone;
+	const zone = boatCanEnter(boat, savedZone) ? savedZone : fresh.zone;
+	// Avant la v3, il n'y avait pas de carte : on met le bateau à quai dans le port de sa zone.
+	// Un bateau sur la terre ou dans une zone interdite y retourne aussi.
+	const savedShip = parseShip(data.ship);
+	const ship =
+		savedShip && shipFits(savedShip, zone, (z) => boatCanEnter(boat, z)) ? savedShip : shipAtPort(zone);
 	return {
 		version: SAVE_VERSION,
 		money: Math.max(0, data.money),
-		player: { x: player.x, z: player.z },
+		player: fishingSpot(zone),
+		ship,
 		dice: parseDice(data.dice),
 		rod: isLevel(data.rod, RODS.length - 1) ? data.rod : fresh.rod,
 		bait: isLevel(data.bait, BAITS.length - 1) ? data.bait : fresh.bait,
