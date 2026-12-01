@@ -1,3 +1,5 @@
+import { CATCH_ANIMATION, type Rarity } from './data';
+
 /**
  * Déroulé d'une partie de pêche, en secondes depuis le clic sur « Pêcher » :
  * lancer de la canne → attente (les dés roulent) → ferrage (les dés s'arrêtent
@@ -13,8 +15,8 @@ export const MAX_WAIT = 1.4;
 export const DIE_STOP_INTERVAL = 0.12;
 /** Petite pause après le dernier dé avant d'annoncer le poisson. */
 export const REVEAL_DELAY = 0.25;
-/** Durée d'affichage du résultat si on ne relance pas. */
-export const RESULT_TIME = 4;
+/** Durée d'affichage du résultat (présentation du poisson et bulle) si on ne relance pas. */
+export const RESULT_TIME = CATCH_ANIMATION.duration;
 
 export function randomWait(rng: () => number = Math.random): number {
 	return MIN_WAIT + rng() * (MAX_WAIT - MIN_WAIT);
@@ -57,11 +59,62 @@ export function isBusy(phase: FishingPhase): boolean {
 }
 
 /** Durée du saut du poisson hors de l'eau, au début de la phase « résultat ». */
-export const JUMP_TIME = 0.6;
+export const JUMP_TIME = CATCH_ANIMATION.entry;
 /** Les dés restent affichés un instant après la prise, puis laissent la place au poisson. */
 export const DICE_LINGER = 0.6;
 
 /** Secondes écoulées depuis la révélation de la prise (0 hors de la phase résultat). */
 export function secondsSinceReveal(timeline: FishingTimeline): number {
 	return timeline.phase === 'result' ? timeline.progress * RESULT_TIME : 0;
+}
+
+export type CatchStage = 'jump' | 'show' | 'exit' | 'gone';
+
+export interface CatchPose {
+	stage: CatchStage;
+	/** Avancée du saut, de 0 (dans l'eau) à 1 (au-dessus du pingouin). */
+	jump: number;
+	/** Hauteur ajoutée au-dessus de la position finale du saut (petite montée puis flottement). */
+	lift: number;
+	/** Angle de rotation du poisson sur lui-même (radians), continu du début à la fin. */
+	spin: number;
+	/** Échelle du poisson : petit rebond à l'arrivée, puis 0 à la sortie. */
+	scale: number;
+	/** Ailerons du pingouin : 0 = pose normale, 1 = levés pour présenter la prise. */
+	arms: number;
+}
+
+const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
+const easeOut = (x: number) => 1 - (1 - x) * (1 - x);
+const easeOutBack = (x: number) => 1 + 2.7 * Math.pow(x - 1, 3) + 1.7 * Math.pow(x - 1, 2);
+
+/**
+ * Pose de l'animation de prise, `t` secondes après la révélation du poisson.
+ * Fonction pure : la scène ne fait qu'appliquer ces valeurs.
+ */
+export function catchPose(t: number, rarity: Rarity): CatchPose {
+	const a = CATCH_ANIMATION;
+	if (t < 0 || t >= a.duration) return { stage: 'gone', jump: 0, lift: 0, spin: 0, scale: 0, arms: 0 };
+
+	const spin = t * Math.PI * 2 * a.turnsPerSecond * a.turnsByRarity[rarity];
+	// Les ailerons montent à la fin du saut et redescendent pendant la sortie.
+	const armsUp = clamp01((t - a.entry * 0.8) / a.armsTime);
+	const armsDown = clamp01((a.duration - t) / a.exit);
+	const arms = Math.min(armsUp, armsDown);
+
+	if (t < a.entry) {
+		const jump = t / a.entry;
+		return { stage: 'jump', jump, lift: 0, spin, scale: 0.4 + 0.6 * easeOutBack(Math.min(1, jump * 1.4)), arms };
+	}
+
+	const shown = t - a.entry;
+	const risen = easeOut(clamp01(shown / a.riseTime));
+	const lift = risen * (a.rise + Math.sin(shown * Math.PI * 2 * a.floatPerSecond) * a.floatAmplitude);
+	const exitStart = a.duration - a.exit;
+	if (t < exitStart) {
+		// Petit rebond à l'arrivée au-dessus du pingouin.
+		return { stage: 'show', jump: 1, lift, spin, scale: 1 + Math.max(0, 1 - shown * 5) * 0.25, arms };
+	}
+	const out = clamp01((t - exitStart) / a.exit);
+	return { stage: 'exit', jump: 1, lift, spin, scale: 1 - out * out, arms };
 }

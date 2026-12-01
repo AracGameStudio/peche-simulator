@@ -135,3 +135,38 @@ export function addDieCost(diceCount: number): number {
 export function upgradeDieCost(faceSteps: number): number {
 	return Math.round(20 * Math.pow(1.35, faceSteps));
 }
+
+/**
+ * Animation de prise, en secondes depuis l'instant où le poisson est révélé.
+ * Elle ne bloque pas les contrôles : on peut repartir ou relancer à tout
+ * moment, ce qui l'interrompt. Le rythme de pêche (temps où l'on est
+ * bloqué : lancer, attente, ferrage) ne dépend donc pas de ces durées.
+ */
+export const CATCH_ANIMATION = {
+	/** Saut hors de l'eau jusqu'au-dessus du pingouin ; la bulle de prise apparaît à la fin (avant : 0,6 s). */
+	entry: 0.9,
+	/** Durée totale de la présentation, sortie comprise ; c'est aussi la durée d'affichage de la bulle (avant : 4 s). */
+	duration: 6,
+	/** Sortie : le poisson rapetisse jusqu'à disparaître, le pingouin baisse les ailerons. */
+	exit: 0.5,
+	/** Tours par seconde du poisson sur lui-même. */
+	turnsPerSecond: 0.55,
+	/** Les poissons rares tournent plus lentement, pour qu'on ait le temps de les admirer. */
+	turnsByRarity: { commun: 1, 'peu-commun': 1, rare: 0.9, epique: 0.75, legendaire: 0.6 } satisfies Record<Rarity, number>,
+	/** Hauteur du poisson au-dessus du pont, à la fin du saut : juste au-dessus des ailerons levés. */
+	height: 1.95,
+	/** Petite montée supplémentaire juste après le saut, puis flottement. */
+	rise: 0.25,
+	/** Durée de cette petite montée. */
+	riseTime: 0.4,
+	/** Flottement : amplitude (unités) et oscillations par seconde. */
+	floatAmplitude: 0.08,
+	floatPerSecond: 0.7,
+	/** Le poisson présenté est montré un peu plus grand que dans la scène (même proportion entre les tailles)… */
+	sizeFactor: 1.3,
+	/** … et sa longueur (en unités de jeu) est bornée pour rester à l'écran et visible. */
+	minLength: 0.5,
+	maxLength: 1.9,
+	/** Temps pour lever (ou baisser) les ailerons. */
+	armsTime: 0.25
+};
