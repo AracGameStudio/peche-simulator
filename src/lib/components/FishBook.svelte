@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	/** Carnet des poissons : les 100 espèces, leurs mensurations de référence, tes records et tes dernières prises. */
+	/** Carnet des poissons : les 160 espèces, leurs mensurations de référence, tes records et tes dernières prises. */
 	import { RARITY_INFO, ZONES, OPEN_ZONE_IDS, type ZoneId } from '$lib/game/data';
 	import { SPECIES, SPECIES_BY_ID, speciesIn } from '$lib/game/species';
 	import { fishSpriteUrl } from '$lib/game/sprite';

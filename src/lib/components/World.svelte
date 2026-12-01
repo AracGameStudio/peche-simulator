@@ -81,9 +81,15 @@
 		ctx.fillStyle = '#cdbfa6';
 		ctx.fillRect(TOWN.min.x, TOWN.min.z, TOWN.max.x - TOWN.min.x, TOWN.max.z - TOWN.min.z);
 
+		// Rive boueuse et herbes hautes autour du marécage.
+		ctx.fillStyle = ctx.strokeStyle = '#6f8a45';
+		for (const region of REGIONS) if (region.zone === 'marecage') trace(ctx, region.shape, 14);
+		ctx.fillStyle = ctx.strokeStyle = '#7a7048';
+		for (const region of REGIONS) if (region.zone === 'marecage') trace(ctx, region.shape, 5);
+
 		// Plages et berges : l'eau un peu élargie, en sable.
 		ctx.fillStyle = ctx.strokeStyle = '#e2cf98';
-		for (const region of REGIONS) trace(ctx, region.shape, 1.6);
+		for (const region of REGIONS) if (region.zone !== 'marecage') trace(ctx, region.shape, 1.6);
 
 		// On découpe l'eau : l'eau animée, en dessous, apparaît par les trous.
 		ctx.globalCompositeOperation = 'destination-out';
@@ -259,6 +265,69 @@
 			<T.Mesh position={[0, 1.9, 0]} castShadow>
 				<T.BoxGeometry args={[0.4, 0.25, 9.8]} />
 				<T.MeshStandardMaterial color="#6e4a26" flatShading />
+			</T.Mesh>
+		</T.Group>
+	{:else if d.kind === 'deadtree'}
+		<!-- Arbre mort du marécage : tronc gris et deux branches nues. -->
+		<T.Group position={[d.x, LAND_Y, d.z]} scale={d.s} rotation.y={d.rot}>
+			<T.Mesh position.y={0.9} rotation.z={0.08} castShadow>
+				<T.CylinderGeometry args={[0.08, 0.16, 1.8, 5]} />
+				<T.MeshStandardMaterial color="#7a7266" flatShading />
+			</T.Mesh>
+			{#each [-1, 1] as side (side)}
+				<T.Mesh position={[side * 0.25, 1.35 + side * 0.15, 0]} rotation.z={side * -0.8}>
+					<T.CylinderGeometry args={[0.03, 0.06, 0.7, 4]} />
+					<T.MeshStandardMaterial color="#6a6258" flatShading />
+				</T.Mesh>
+			{/each}
+		</T.Group>
+	{:else if d.kind === 'lily'}
+		<T.Group position={[d.x, 0.05, d.z]} rotation.y={d.rot} scale={d.s}>
+			<T.Mesh>
+				<T.CylinderGeometry args={[0.45, 0.45, 0.03, 9, 1, false, 0.4, Math.PI * 2 - 0.4]} />
+				<T.MeshStandardMaterial color="#4f8f3a" flatShading />
+			</T.Mesh>
+			{#if d.v}
+				<T.Mesh position={[0.1, 0.1, 0.05]}>
+					<T.DodecahedronGeometry args={[0.13, 0]} />
+					<T.MeshStandardMaterial color="#f4a8c8" flatShading />
+				</T.Mesh>
+			{/if}
+		</T.Group>
+	{:else if d.kind === 'hut'}
+		<!-- Paillote des tropiques. -->
+		<T.Group position={[d.x, LAND_Y, d.z]} scale={d.s} rotation.y={d.rot}>
+			<T.Mesh position.y={0.6} castShadow>
+				<T.CylinderGeometry args={[0.9, 0.9, 1.2, 8]} />
+				<T.MeshStandardMaterial color="#c9a46a" flatShading />
+			</T.Mesh>
+			<T.Mesh position.y={1.6} castShadow>
+				<T.ConeGeometry args={[1.5, 1.2, 8]} />
+				<T.MeshStandardMaterial color="#d8b860" flatShading />
+			</T.Mesh>
+			<T.Mesh position={[0, 0.45, 0.89]}>
+				<T.BoxGeometry args={[0.5, 0.9, 0.04]} />
+				<T.MeshStandardMaterial color="#6e4a26" />
+			</T.Mesh>
+		</T.Group>
+	{:else if d.kind === 'penguin'}
+		<!-- Petits manchots de la banquise (des cousins du héros, sans ciré). -->
+		<T.Group position={[d.x, LAND_Y, d.z]} scale={d.s * 0.6} rotation.y={Math.sin(time * 0.5 + d.x) * 0.4}>
+			<T.Mesh position.y={0.5} scale={[1, 1.3, 0.9]} castShadow>
+				<T.SphereGeometry args={[0.35, 8, 6]} />
+				<T.MeshStandardMaterial color="#23263a" flatShading />
+			</T.Mesh>
+			<T.Mesh position={[0, 0.48, 0.2]} scale={[0.8, 1.1, 0.5]}>
+				<T.SphereGeometry args={[0.3, 8, 6]} />
+				<T.MeshStandardMaterial color="#f4f1ea" flatShading />
+			</T.Mesh>
+			<T.Mesh position.y={1.02} castShadow>
+				<T.SphereGeometry args={[0.24, 8, 6]} />
+				<T.MeshStandardMaterial color="#23263a" flatShading />
+			</T.Mesh>
+			<T.Mesh position={[0, 0.98, 0.25]} rotation.x={Math.PI / 2}>
+				<T.ConeGeometry args={[0.06, 0.15, 5]} />
+				<T.MeshStandardMaterial color="#f39c32" />
 			</T.Mesh>
 		</T.Group>
 	{:else if d.kind === 'mountain'}

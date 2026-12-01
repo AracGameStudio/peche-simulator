@@ -13,6 +13,7 @@ import {
 	contains,
 	inBounds,
 	isWater,
+	zonesAt,
 	type Vec2
 } from './map';
 
@@ -21,7 +22,23 @@ import {
  * pseudo-aléatoire fixe : le monde est le même à chaque partie.
  */
 
-export type DecorKind = 'tree' | 'pine' | 'palm' | 'reed' | 'house' | 'rock' | 'iceberg' | 'snow' | 'buoy' | 'lighthouse' | 'gate' | 'mountain';
+export type DecorKind =
+	| 'tree'
+	| 'pine'
+	| 'palm'
+	| 'reed'
+	| 'house'
+	| 'rock'
+	| 'iceberg'
+	| 'snow'
+	| 'buoy'
+	| 'lighthouse'
+	| 'gate'
+	| 'mountain'
+	| 'deadtree'
+	| 'lily'
+	| 'hut'
+	| 'penguin';
 
 export interface Decor {
 	kind: DecorKind;
@@ -44,6 +61,10 @@ function seeded(seed: number) {
 
 const px = (x: number, y: number): Vec2 => ({ x: x * WORLD_SCALE, z: y * WORLD_SCALE });
 const inTown = (q: Vec2) => q.x >= TOWN.min.x && q.x <= TOWN.max.x && q.z >= TOWN.min.z && q.z <= TOWN.max.z;
+/** Les abords du marécage : arbres morts plutôt que feuillus. */
+const MARSH_SHORE = { center: px(720, 252), rx: 190 * WORLD_SCALE, rz: 95 * WORLD_SCALE };
+const nearMarsh = (q: Vec2) =>
+	((q.x - MARSH_SHORE.center.x) / MARSH_SHORE.rx) ** 2 + ((q.z - MARSH_SHORE.center.z) / MARSH_SHORE.rz) ** 2 <= 1;
 const nearPort = (q: Vec2, r: number) => Object.values(PORTS).some((p) => Math.hypot(q.x - p.dock.x, q.z - p.dock.z) < r);
 
 /** Distance (approchée) jusqu'à l'eau la plus proche, ou Infinity au-delà de `max`. */
@@ -69,7 +90,7 @@ export function buildDecor(): Decor[] {
 			const q = { x: x + (rand() - 0.5) * STEP, z: z + (rand() - 0.5) * STEP };
 			if (!inBounds(q) || isWater(q) || inTown(q) || nearPort(q, 4)) continue;
 			if (contains(ICE, q)) {
-				if (rand() < 0.08 && waterWithin(q, 10) < Infinity) add('snow', q, 0.8 + rand() * 0.8);
+				if (rand() < 0.15 && waterWithin(q, 10) < Infinity) add('snow', q, 0.8 + rand() * 0.8);
 				continue;
 			}
 			if (contains(ISLAND, q)) {
@@ -79,6 +100,10 @@ export function buildDecor(): Decor[] {
 			if (REEF.some((r) => contains(r, q)) || ICEBERGS.some((r) => contains(r, q))) continue;
 			const distance = waterWithin(q, 14);
 			if (distance === Infinity || distance < 2) continue;
+			if (nearMarsh(q)) {
+				if (rand() < 0.35) add(rand() < 0.5 ? 'deadtree' : 'reed', q, 0.8 + rand() * 0.6);
+				continue;
+			}
 			if (rand() < 0.5) add(rand() < 0.25 ? 'pine' : 'tree', q, 0.8 + rand() * 0.7, Math.floor(rand() * 3));
 		}
 	}
@@ -102,6 +127,23 @@ export function buildDecor(): Decor[] {
 			}
 		}
 	}
+
+	// Nénuphars sur l'eau calme du marécage.
+	for (let i = 0; i < 400 && list.filter((d) => d.kind === 'lily').length < 70; i++) {
+		const q = { x: MARSH_SHORE.center.x + (rand() - 0.5) * 2 * 130 * WORLD_SCALE, z: MARSH_SHORE.center.z + (rand() - 0.3) * 2 * 60 * WORLD_SCALE };
+		if (zonesAt(q).includes('marecage') && !nearPort(q, 10)) add('lily', q, 0.6 + rand() * 0.8, rand() < 0.3 ? 1 : 0);
+	}
+
+	// Paillotes sur l'île des tropiques, près du port.
+	for (const [x, y] of [
+		[745, 505],
+		[725, 530],
+		[700, 512]
+	] as [number, number][])
+		add('hut', px(x, y), 1 + rand() * 0.3);
+
+	// Une colonie de manchots sur la banquise, près du port du pôle.
+	for (let i = 0; i < 9; i++) add('penguin', px(250 + (i % 5) * 10 + rand() * 4, 655 + Math.floor(i / 5) * 8 + rand() * 3), 0.9 + rand() * 0.3);
 
 	// La ville de départ : deux rangées de maisons.
 	for (let i = 0; i < 12; i++) {

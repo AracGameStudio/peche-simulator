@@ -40,7 +40,7 @@ Avant chaque PR : `npm run check` et `npm test` doivent passer.
 - `src/lib/game/` : **logique pure, sans 3D**. Testée avec Vitest (`*.spec.ts`).
   - `data.ts` : **tous les chiffres d'équilibrage** (raretés, zones, dés, cannes, appâts, bateaux, prix).
   - `dice.ts` : lancer de dés, score, rareté, choix du poisson et de ses mensurations.
-  - `species.ts` : les 100 poissons (20 par zone). `sprite.ts` les dessine en SVG.
+  - `species.ts` : les 160 poissons (20 par zone). `sprite.ts` les dessine en SVG.
   - `measures.ts` : taille et poids de référence, tirage du sexe/taille/poids, records.
   - `progression.ts` : enregistrer une prise, vendre, acheter, voyager.
   - `save.ts` : sauvegarde localStorage (version 3 : position du bateau sur la carte) avec migration des anciennes sauvegardes (v1 et v2 : bateau remis au port de sa zone).
@@ -85,16 +85,20 @@ Toutes les zones sont sur une seule carte (`docs/carte-monde.png`, tracée dans 
 | Mer | Cargo | Cargo | 10 | 6 |
 | Marécage | Hydroglisseur | Cargo | 8 | 5 |
 | Océan | Chalutier hauturier | Chalutier hauturier | 15 | 10 |
-| Tropiques | Catamaran | Chalutier hauturier | 17 | 12 |
-| Pôle | Brise-glace | Chalutier hauturier | 19 | 14 |
+| Tropiques | Catamaran | Chalutier hauturier | 26 | 12 |
+| Pôle | Brise-glace | Chalutier hauturier | 36 | 14 |
 
-Le marécage, les tropiques et le pôle sont sur la carte mais **pas encore ouverts** (`comingSoon` dans `data.ts`) : il leur manque leurs 20 poissons et leur décor. L'hydroglisseur, le catamaran et le brise-glace ne s'achètent pas : ce sont les bateaux de ces zones.
+L'hydroglisseur, le catamaran et le brise-glace ne s'achètent pas : ce sont les bateaux de ces zones.
+
+Équilibrage des zones annexes (vérifié avec le joueur automatique) : le **marécage** rapporte plus que la mer à l'arrivée du cargo, puis moins quand l'équipement monte. Avec le chalutier, l'**océan** est le meilleur coin au début, les **tropiques** ensuite, et le **pôle** est le défi final, rentable seulement avec un équipement presque au maximum.
+
+Une zone posée sur la carte sans ses poissons peut être marquée `comingSoon` dans `data.ts` : elle reste fermée avec le message « bientôt disponible ».
 
 Note : la demande initiale disait « péniche sur l'océan ». Une péniche est un bateau fluvial, donc elle a été placée sur le fleuve, et le propriétaire en a été informé.
 
 ## Poissons et carnet
 
-- 100 espèces (20 par zone : 6 communs, 5 peu communs, 4 rares, 3 épiques, 2 légendaires). Dans une rareté, les premiers sortent plus souvent et valent moins.
+- 160 espèces (20 par zone : 6 communs, 5 peu communs, 4 rares, 3 épiques, 2 légendaires). Dans une rareté, les premiers sortent plus souvent et valent moins.
 - Chaque espèce a une **taille et un poids de référence** réalistes (`measures.ts`).
 - Chaque prise tire un **sexe** (mâle ♂ / femelle ♀), une **taille** (environ ±18 %, femelles un peu plus grandes) et un **poids** (proportionnel au cube de la taille).
 - **Records** par espèce : le plus long, le plus court, le plus lourd, le plus léger. Les battre affiche un tampon « RECORD ! », des confettis et un carillon. La première prise ne compte pas.
@@ -119,12 +123,11 @@ Note : la demande initiale disait « péniche sur l'océan ». Une péniche est 
 
 ## État actuel et suite
 
-Fait (PR #1 à #8) : socle, moteur de dés, pêche animée, une carte par zone, 100 poissons, pingouin, ambiance et musique, menu, équipement visible, carnet des poissons, guide débutant. Puis : **monde ouvert** (une seule carte, navigation, bateau qui se transforme, ports et téléportation, écluse).
+Fait (PR #1 à #8) : socle, moteur de dés, pêche animée, une carte par zone, 100 poissons, pingouin, ambiance et musique, menu, équipement visible, carnet des poissons, guide débutant. Puis : **monde ouvert** (une seule carte, navigation, bateau qui se transforme, ports et téléportation, écluse), et **ouverture du marécage, des tropiques et du pôle** (60 poissons, décor, équilibrage).
 
 **Prochaines étapes :**
-1. Ouvrir le marécage, les tropiques et le pôle : 3 × 20 poissons (`species.ts`, `measures.ts`), décor de chaque zone, puis retirer `comingSoon`.
-2. La boutique dans le menu des ports (aujourd'hui on achète dans la page `/labo`).
-3. Polish (modèles, animations, interface).
+1. La boutique dans le menu des ports (aujourd'hui on achète dans la page `/labo`).
+2. Polish (modèles, animations, interface).
 
 ## Façon de travailler
 

@@ -197,7 +197,15 @@ export const REEF: Shape[] = (
 		[824, 298]
 	] as [number, number][]
 ).map(([x, y]) => circle(x, y, 13));
-export const ICEBERGS: Shape[] = [circle(140, 612, 9), circle(520, 606, 11), circle(770, 614, 8)];
+export const ICEBERGS: Shape[] = [
+	circle(60, 604, 7),
+	circle(140, 612, 9),
+	circle(420, 610, 8),
+	circle(520, 606, 11),
+	circle(640, 603, 9),
+	circle(770, 614, 8),
+	circle(860, 606, 7)
+];
 export const OBSTACLES: Shape[] = [ISLAND, ICE, ...REEF, ...ICEBERGS];
 
 /** La ville de départ, au nord de la rivière. */

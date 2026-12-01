@@ -2,7 +2,7 @@ import { RARITIES, RARITY_INFO, ZONES, ZONE_IDS, type Rarity, type ZoneId } from
 import { REFERENCE } from './measures';
 
 /**
- * Les 100 poissons du jeu : 20 par zone, choisis pour coller au bateau
+ * Les 160 poissons du jeu : 20 par zone, choisis pour coller au bateau
  * (petits poissons de ruisseau pour la barque, poissons de lac pour le bateau
  * à moteur, gros poissons de fleuve pour la péniche, poissons côtiers pour le
  * cargo, poissons du large et des abysses pour le chalutier).
@@ -50,7 +50,7 @@ export const PER_RARITY: Record<Rarity, number> = {
 	legendaire: 2
 };
 
-/** Les zones « bientôt disponibles » n'ont pas encore de poissons. */
+/** Une zone sans poissons ici doit être marquée « bientôt disponible » (comingSoon) dans data.ts. */
 const CATALOG: Partial<Record<ZoneId, Record<Rarity, Entry[]>>> = {
 	riviere: {
 		commun: [
@@ -210,6 +210,102 @@ const CATALOG: Partial<Record<ZoneId, Record<Rarity, Entry[]>>> = {
 		legendaire: [
 			['Cœlacanthe', 'classique', '#2a3a5a', '#4a5a7a', '#3a4a6a', 'taches', '#e8eef8'],
 			['Marlin bleu', 'rostre', '#1a3a8a', '#e8f0f8', '#2a5ab0', 'rayures', '#6ab0f0']
+		]
+	},
+	marecage: {
+		commun: [
+			['Gambusie', 'classique', '#8a8a6a', '#e0dcc0', '#9a9a7a', 'aucun', '#000'],
+			['Épinoche', 'classique', '#6a7a4a', '#e05a3a', '#7a8a5a', 'rayures', '#3a4a2a'],
+			['Pseudorasbora', 'classique', '#9aa08a', '#eceee0', '#a8ae98', 'ligne', '#4a4a3a'],
+			["Loche d'étang", 'serpent', '#7a6a42', '#d8c890', '#8a7a52', 'rayures', '#3f3420', true],
+			['Carassin commun', 'rond', '#a08a3a', '#e8d8a0', '#b09a4a', 'aucun', '#000'],
+			['Umbre pygmée', 'classique', '#5a5a3a', '#c8c098', '#6a6a4a', 'rayures', '#2f2f1f']
+		],
+		'peu-commun': [
+			['Tanche dorée', 'classique', '#d8a830', '#f4e0a0', '#c89820', 'taches', '#3a2a10'],
+			['Poisson-chat tacheté', 'grosse-tete', '#5a6a72', '#e4e8e6', '#4a5a62', 'taches', '#2a3238', true],
+			['Brochet vermiculé', 'long', '#5f7a3a', '#e8e4c0', '#6f8a4a', 'rayures', '#2f3f1a'],
+			['Anguille des marais', 'serpent', '#5a4a2a', '#b8a070', '#6a5a3a', 'taches', '#2a2010'],
+			['Poisson-castor', 'long', '#6a6a3a', '#d8d4a8', '#4a8a3a', 'taches', '#2a2a14']
+		],
+		rare: [
+			['Polyptère', 'serpent', '#6a7040', '#d8d0a0', '#7a8050', 'taches', '#30341a'],
+			['Lépisosté osseux', 'rostre', '#7a7a50', '#e0dcc0', '#8a8a5a', 'taches', '#3a3a20'],
+			['Dipneuste africain', 'serpent', '#6a5a4a', '#c8b8a0', '#7a6a5a', 'taches', '#3a3028'],
+			['Poisson-chat bleu', 'grosse-tete', '#3a5a7a', '#dce4ec', '#2f4a68', 'degrade', '#6a8aa8', true]
+		],
+		epique: [
+			['Lépisosté alligator', 'rostre', '#5a6a3a', '#d8d8b0', '#4a5a2a', 'taches', '#2a3214'],
+			['Anguille électrique', 'serpent', '#3a3a3a', '#e08a3a', '#4a4a4a', 'degrade', '#f0c040'],
+			['Arapaïma', 'long', '#4a5a4a', '#c8504a', '#b8403a', 'degrade', '#d86a5a']
+		],
+		legendaire: [
+			['Brochet des brumes', 'long', '#a8b8b0', '#eef4f0', '#c8d8d0', 'degrade', '#ffffff'],
+			['Lépisosté fantôme', 'rostre', '#d8dcd0', '#ffffff', '#c0c8bc', 'degrade', '#a0e0c0']
+		]
+	},
+	tropiques: {
+		commun: [
+			['Demoiselle bleue', 'rond', '#2a6ae0', '#4a8af0', '#1a5ad0', 'aucun', '#000'],
+			['Poisson-clown', 'classique', '#f07020', '#f8a050', '#f07020', 'rayures', '#ffffff'],
+			['Gobie néon', 'long', '#2a2a3a', '#4a4a5a', '#3a3a4a', 'ligne', '#40d0f0'],
+			['Sergent-major', 'rond', '#c8d040', '#f0f0d8', '#b8c030', 'rayures', '#2a2a2a'],
+			['Poisson-papillon', 'rond', '#f0e050', '#fff8d0', '#f0c030', 'rayures', '#2a2a2a'],
+			['Poisson-chirurgien bleu', 'rond', '#2a4ad0', '#3a5ae0', '#f0d030', 'degrade', '#1a1a4a']
+		],
+		'peu-commun': [
+			['Poisson-ange royal', 'rond', '#f0a030', '#3a5ad0', '#2a4ab0', 'rayures', '#f0f0ff'],
+			['Baliste picasso', 'rond', '#d8d0b0', '#f4f0e0', '#3a6ad0', 'rayures', '#2a2a2a'],
+			['Poisson-lion', 'classique', '#c04a30', '#f0e0d0', '#d06a50', 'rayures', '#ffffff'],
+			['Vivaneau rouge', 'classique', '#d03a3a', '#f8c0b0', '#c03030', 'aucun', '#000'],
+			['Poisson-perroquet', 'classique', '#30b090', '#a0e0d0', '#e060a0', 'degrade', '#f0d040']
+		],
+		rare: [
+			['Poisson-coffre jaune', 'rond', '#f0d020', '#fff0a0', '#e0c010', 'taches', '#2a2a2a'],
+			['Carangue bleue', 'classique', '#5a7aa0', '#e0e8f0', '#3a6ad0', 'taches', '#2a4a8a'],
+			['Barracuda', 'long', '#7a8a98', '#eef0f2', '#6a7a88', 'rayures', '#3a4450'],
+			['Murène javanaise', 'serpent', '#8a8a4a', '#d8d8a0', '#7a7a3a', 'taches', '#2a2a14']
+		],
+		epique: [
+			['Requin pointe noire', 'requin', '#8a8a80', '#f0f0ec', '#2a2a2a', 'degrade', '#5a5a54'],
+			['Voilier', 'rostre', '#2a3a8a', '#e8eef8', '#3a5ad0', 'taches', '#6ab0f0'],
+			['Napoléon', 'grosse-tete', '#3a8a8a', '#a0d8d0', '#2a7a7a', 'rayures', '#1a4a5a']
+		],
+		legendaire: [
+			['Raie manta', 'plat', '#2a2a3a', '#f0f0f4', '#3a3a4a', 'degrade', '#5a5a6a'],
+			['Napoléon doré', 'grosse-tete', '#e0b030', '#fff0b0', '#d0a020', 'rayures', '#f8e080']
+		]
+	},
+	pole: {
+		commun: [
+			['Morue polaire', 'classique', '#8a8a7a', '#eceee8', '#9a9a8a', 'taches', '#4a4a40'],
+			['Lançon', 'long', '#a8b8c0', '#f4f8fa', '#b8c8d0', 'ligne', '#6a7a88'],
+			['Éperlan', 'long', '#b0c8c0', '#f0f8f4', '#c0d0c8', 'ligne', '#5a7a70'],
+			['Liparis', 'rond', '#c8a8a0', '#f4e8e4', '#d0b0a8', 'aucun', '#000'],
+			['Chaboisseau arctique', 'grosse-tete', '#6a6a5a', '#d8d4c0', '#7a7a6a', 'taches', '#2a2a20'],
+			['Lycode', 'serpent', '#7a6a5a', '#d8c8b8', '#8a7a6a', 'rayures', '#3a3028']
+		],
+		'peu-commun': [
+			['Morue ogac', 'classique', '#6a6a5a', '#e0ded4', '#7a7a6a', 'taches', '#3a3a30'],
+			['Lompe', 'rond', '#5a7a5a', '#e0a050', '#4a6a4a', 'taches', '#2a3a2a'],
+			['Raie arctique', 'plat', '#7a7064', '#ece8e0', '#6a6054', 'taches', '#3a3024'],
+			['Omble arctique', 'classique', '#4a6a7a', '#e86a40', '#d85a30', 'taches', '#f0e0c0'],
+			['Flétan du Groenland', 'plat', '#3a3a3a', '#d8d8d8', '#2a2a2a', 'aucun', '#000']
+		],
+		rare: [
+			['Poisson des glaces', 'long', '#d8e4ea', '#f8fcff', '#c8d8e0', 'degrade', '#ffffff'],
+			['Grenadier de roche', 'long', '#7a7a80', '#d8d8dc', '#6a6a70', 'aucun', '#000'],
+			['Chimère', 'long', '#a0a8b0', '#e8ecf0', '#8a929a', 'taches', '#5a626a'],
+			['Loup atlantique', 'grosse-tete', '#6a7280', '#d8dce0', '#5a6270', 'rayures', '#2a3240']
+		],
+		epique: [
+			['Légine australe', 'classique', '#5a5a5a', '#d8d8d4', '#4a4a4a', 'degrade', '#8a8a8a'],
+			['Requin dormeur du Pacifique', 'requin', '#5a5a52', '#c8c8c0', '#4a4a44', 'aucun', '#000'],
+			['Requin du Groenland', 'requin', '#4a5058', '#b8bcc0', '#3a4048', 'taches', '#2a3038']
+		],
+		legendaire: [
+			['Esturgeon des glaces', 'long', '#c8d8e4', '#f4f8fc', '#b0c4d4', 'degrade', '#ffffff', true],
+			['Requin aurore', 'requin', '#2a5a6a', '#e8f4f0', '#3ad0a0', 'degrade', '#a060e0']
 		]
 	}
 };
