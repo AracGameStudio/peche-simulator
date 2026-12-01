@@ -1,17 +1,19 @@
 <script lang="ts">
 	import { T, useTask } from '@threlte/core';
 	import { TextureLoader } from 'three';
-	import { JUMP_TIME, secondsSinceReveal } from '$lib/game/fishing';
-	import { displayLength } from '$lib/game/fishModel';
+	import { catchPose, secondsSinceReveal } from '$lib/game/fishing';
+	import { catchLength } from '$lib/game/fishModel';
 	import FishMesh from './fish/FishMesh.svelte';
-	import { RARITIES, RARITY_INFO } from '$lib/game/data';
+	import { CATCH_ANIMATION, RARITIES, RARITY_INFO } from '$lib/game/data';
 	import { CAST_DISTANCE } from '$lib/game/world';
 	import type { Fishing } from '$lib/game/fishing.svelte';
 	import type { Game } from '$lib/game/game.svelte';
 
 	/**
-	 * La prise : éclaboussure là où était le bouchon, le poisson jaillit en
-	 * tournoyant, retombe au-dessus de la tête du pingouin qui le brandit.
+	 * La prise : éclaboussure là où était le bouchon, le poisson jaillit et vient
+	 * tourner sur lui-même au-dessus du pingouin qui lève les ailerons, flotte un
+	 * moment puis rapetisse et disparaît. Le rythme vient de fishing.catchPose
+	 * (réglages dans data.ts : CATCH_ANIMATION).
 	 */
 	let { game, fishing, deckY }: { game: Game; fishing: Fishing; deckY: number } = $props();
 
@@ -35,41 +37,27 @@
 
 	const player = $derived(game.data.player);
 	const water = $derived({ x: player.x + 0.32, y: 0.05, z: player.z + CAST_DISTANCE });
-	const overHead = $derived({ x: player.x, y: deckY + 2.45, z: player.z + 0.1 });
+	const overHead = $derived({ x: player.x, y: deckY + CATCH_ANIMATION.height, z: player.z + 0.1 });
 
 	/** Plus c'est rare, plus la ronde d'étincelles est large. */
 	const size = $derived(current ? 1 + RARITIES.indexOf(current.rarity) * 0.12 : 1);
-	/** Longueur montrée : suit la taille mesurée de cette prise (fishModel.displayLength). */
-	const length = $derived(current ? displayLength(current.measure.length) : 1);
+	/** Longueur montrée : suit la taille mesurée de cette prise, bornée pour rester à l'écran. */
+	const length = $derived(current ? catchLength(current.measure.length) : 1);
 	/**
 	 * Le groupe du bateau tourne avec son cap : on compense pour que le poisson
-	 * montre toujours son flanc à la caméra (au sud, en hauteur).
+	 * commence de profil face à la caméra (au sud), puis il tourne sur lui-même.
 	 */
 	const facing = $derived(-game.data.ship.heading);
 
-	const easeOutBack = (x: number) => 1 + 2.7 * Math.pow(x - 1, 3) + 1.7 * Math.pow(x - 1, 2);
-
+	const pose = $derived(current ? catchPose(t, current.rarity) : null);
 	const fish = $derived.by(() => {
-		if (t < JUMP_TIME) {
-			// Arc depuis l'eau jusqu'au-dessus de la tête, en tournoyant.
-			const k = t / JUMP_TIME;
-			return {
-				x: water.x + (overHead.x - water.x) * k,
-				y: water.y + (overHead.y - water.y) * k + Math.sin(k * Math.PI) * 2,
-				z: water.z + (overHead.z - water.z) * k,
-				spin: (1 - k) * Math.PI * 2.5,
-				scale: 0.4 + 0.6 * easeOutBack(Math.min(1, k * 1.4))
-			};
-		}
-		// Brandi : petit rebond et léger balancement.
-		const k = t - JUMP_TIME;
-		const land = Math.max(0, 1 - k * 5);
+		if (!pose) return null;
+		const k = pose.jump;
+		// Arc depuis l'eau jusqu'au-dessus de la tête, puis petite montée et flottement.
 		return {
-			x: overHead.x,
-			y: overHead.y + Math.abs(Math.sin(time * 9)) * 0.08,
-			z: overHead.z,
-			spin: Math.sin(time * 5) * 0.12,
-			scale: 1 + land * 0.25
+			x: water.x + (overHead.x - water.x) * k,
+			y: water.y + (overHead.y - water.y) * k + Math.sin(k * Math.PI) * 2 + pose.lift,
+			z: water.z + (overHead.z - water.z) * k
 		};
 	});
 
@@ -107,18 +95,20 @@
 	{/if}
 
 	<!-- Le poisson -->
-	<T.Group position={[fish.x, fish.y, fish.z]} rotation.y={facing}>
-		<T.Group rotation.x={-0.55} rotation.z={fish.spin}>
-			<FishMesh species={current.species} length={length * fish.scale} castShadow />
+	{#if fish && pose && pose.scale > 0.001}
+		<T.Group position={[fish.x, fish.y, fish.z]} rotation.y={facing + pose.spin}>
+			<T.Group rotation.x={-0.2}>
+				<FishMesh species={current.species} length={length * pose.scale} castShadow />
+			</T.Group>
 		</T.Group>
-	</T.Group>
+	{/if}
 
 	<!-- Étincelles autour des prises rares et plus -->
-	{#if t > JUMP_TIME}
+	{#if pose?.stage === 'show'}
 		{#each Array.from({ length: sparkles }, (_, i) => i) as i (i)}
 			{@const a = (i / sparkles) * Math.PI * 2 + time * 1.5}
 			<T.Sprite
-				position={[overHead.x + Math.cos(a) * 1.3 * size, overHead.y + Math.sin(a * 2) * 0.35, overHead.z + Math.sin(a) * 0.4]}
+				position={[overHead.x + Math.cos(a) * 1.3 * size, overHead.y + (pose?.lift ?? 0) + Math.sin(a * 2) * 0.35, overHead.z + Math.sin(a) * 0.4]}
 				scale={0.28 + 0.12 * Math.sin(time * 8 + i)}
 			>
 				<T.SpriteMaterial map={star} color={sparkleColor} rotation={time * 2 + i} transparent depthTest={false} />
