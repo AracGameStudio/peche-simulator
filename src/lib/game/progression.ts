@@ -5,7 +5,9 @@ import {
 	MAX_DICE,
 	RODS,
 	ZONES,
+	ZONE_IDS,
 	addDieCost,
+	boatCanEnter,
 	upgradeDieCost,
 	type ZoneId
 } from './data';
@@ -13,24 +15,33 @@ import { fish, type Catch, type Rng } from './dice';
 import { SPECIES_BY_ID } from './species';
 import { LOG_LIMIT, recordsBroken, updateStats, type RecordKind } from './measures';
 import type { SaveData } from './save';
-import { spawnPoint } from './world';
+import { fishingSpot } from './world';
+import { shipAtPort } from './navigation';
 
 /**
  * Actions du joueur sur la partie. Toutes modifient `state` en place et
  * renvoient un résultat : l'UI n'a jamais à recalculer les règles.
  */
 
-export function canFishIn(state: SaveData, zone: ZoneId): boolean {
-	return state.boat >= ZONES[zone].requiredBoat;
+/** A-t-on le bateau pour entrer dans cette zone (et est-elle ouverte) ? */
+export function canEnter(state: SaveData, zone: ZoneId): boolean {
+	return boatCanEnter(state.boat, zone);
 }
 
-/** Change de zone : nouvelle carte, et le perso réapparaît au milieu du pont. */
-export function travel(state: SaveData, zone: ZoneId): boolean {
-	if (!canFishIn(state, zone)) return false;
-	if (state.zone !== zone) {
-		state.zone = zone;
-		state.player = spawnPoint(zone);
-	}
+/** Zones qu'un niveau de bateau ouvre (celles qui demandent exactement ce niveau). */
+export function zonesUnlockedBy(boat: number): ZoneId[] {
+	return ZONE_IDS.filter((z) => ZONES[z].requiredBoat === boat);
+}
+
+/**
+ * Se téléporter depuis un port : le bateau réapparaît à quai dans le port de
+ * la zone choisie, et devient le bateau de cette zone.
+ */
+export function teleport(state: SaveData, zone: ZoneId): boolean {
+	if (!canEnter(state, zone)) return false;
+	state.zone = zone;
+	state.ship = shipAtPort(zone);
+	state.player = fishingSpot(zone);
 	return true;
 }
 
@@ -107,7 +118,9 @@ export function upgradeOffers(state: SaveData): UpgradeOffer[] {
 	const rod = nextTier(RODS, state.rod);
 	const bait = nextTier(BAITS, state.bait);
 	const boat = nextTier(BOATS, state.boat);
-	const unlocked = boat ? Object.values(ZONES).find((z) => z.requiredBoat === state.boat + 1) : null;
+	const unlocked = boat
+		? zonesUnlockedBy(state.boat + 1).map((z) => ZONES[z].label + (ZONES[z].comingSoon ? ' (bientôt)' : ''))
+		: [];
 	const die = dieToUpgrade(state.dice);
 	const dieFaces = die === -1 ? null : state.dice[die];
 	const nextFaces = dieFaces === null ? null : DIE_FACES[DIE_FACES.indexOf(dieFaces as never) + 1];
@@ -140,7 +153,7 @@ export function upgradeOffers(state: SaveData): UpgradeOffer[] {
 		{
 			id: 'boat',
 			label: boat?.label ?? 'Bateau au maximum',
-			description: unlocked ? `Débloque : ${unlocked.label}.` : '',
+			description: unlocked.length ? `Débloque : ${unlocked.join(', ')}.` : '',
 			cost: boat?.cost ?? null
 		}
 	];
@@ -158,13 +171,10 @@ export function buy(state: SaveData, id: UpgradeId): boolean {
 		case 'bait':
 			state.bait++;
 			break;
-		case 'boat': {
+		case 'boat':
+			// On reste où l'on est : la nouvelle zone s'atteint en naviguant ou depuis un port.
 			state.boat++;
-			// Nouveau bateau : on part tout de suite dans la zone qu'il débloque.
-			const unlocked = Object.values(ZONES).find((z) => z.requiredBoat === state.boat);
-			if (unlocked) travel(state, unlocked.id);
 			break;
-		}
 		case 'addDie':
 			state.dice.push(DIE_FACES[0]);
 			break;

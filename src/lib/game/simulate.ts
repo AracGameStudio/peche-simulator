@@ -1,6 +1,6 @@
-import { ZONE_IDS, BOATS, RODS, BAITS, type ZoneId } from './data';
+import { OPEN_ZONE_IDS, BOATS, RODS, BAITS, type ZoneId } from './data';
 import { rarityOdds, type Rng } from './dice';
-import { buy, canFishIn, castLine, sellAll, upgradeOffers, travel } from './progression';
+import { buy, canEnter, castLine, sellAll, upgradeOffers, teleport } from './progression';
 import { newGame, type SaveData } from './save';
 
 export interface Milestone {
@@ -12,8 +12,8 @@ export interface Milestone {
 export function bestZone(state: SaveData, samples = 2000, rng?: Rng): ZoneId {
 	let best: ZoneId = 'riviere';
 	let bestValue = -1;
-	for (const zone of ZONE_IDS) {
-		if (!canFishIn(state, zone)) continue;
+	for (const zone of OPEN_ZONE_IDS) {
+		if (!canEnter(state, zone)) continue;
 		const { averageValue } = rarityOdds(state, zone, samples, rng);
 		if (averageValue > bestValue) {
 			best = zone;
@@ -25,7 +25,7 @@ export function bestZone(state: SaveData, samples = 2000, rng?: Rng): ZoneId {
 
 /**
  * Joueur automatique simple : pêche, vend tout, achète l'amélioration la moins chère,
- * va dans la zone la plus rentable. Sert à mesurer le rythme de la progression.
+ * se téléporte dans la zone la plus rentable (sans naviguer). Sert à mesurer le rythme de la progression.
  */
 export function simulate(casts: number, rng: Rng = Math.random): { state: SaveData; milestones: Milestone[] } {
 	const state = newGame();
@@ -52,7 +52,7 @@ export function simulate(casts: number, rng: Rng = Math.random): { state: SaveDa
 				milestones.push({ cast, event: detail });
 				const zone = bestZone(state, 500, rng);
 				if (zone !== state.zone) {
-					travel(state, zone);
+					teleport(state, zone);
 					milestones.push({ cast, event: `→ ${zone}` });
 				}
 			}

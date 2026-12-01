@@ -5,7 +5,7 @@
 	/** Mouettes qui tournent au-dessus du bateau, plus nombreuses en mer. */
 	let { zone }: { zone: ZoneId } = $props();
 
-	const COUNT: Record<ZoneId, number> = { riviere: 2, lac: 2, fleuve: 3, mer: 6, ocean: 5 };
+	const COUNT: Record<ZoneId, number> = { riviere: 2, lac: 2, fleuve: 3, mer: 6, ocean: 5, marecage: 1, tropiques: 4, pole: 3 };
 
 	const birds = Array.from({ length: 6 }, (_, i) => ({
 		radius: 5 + (i % 3) * 2.5,

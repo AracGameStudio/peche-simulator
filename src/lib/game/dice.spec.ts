@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fish, rarityForScore, rarityOdds, rollDice, rollDie } from './dice';
-import { RARITIES, RARITY_INFO, ZONE_IDS, ZONES } from './data';
+import { BOATS, RARITIES, RARITY_INFO, ZONE_IDS, ZONES } from './data';
 
 /** Rng qui renvoie une suite de valeurs fixée, pour des lancers prévisibles. */
 const sequence = (...values: number[]) => {
@@ -61,14 +61,19 @@ describe('balance sanity', () => {
 		}
 	});
 
-	it('deeper zones are harder but pay more', () => {
-		for (let i = 1; i < ZONE_IDS.length; i++) {
-			const prev = ZONES[ZONE_IDS[i - 1]];
-			const cur = ZONES[ZONE_IDS[i]];
+	it('deeper zones are harder but pay more, one boat each along the main route', () => {
+		const route = ['riviere', 'lac', 'fleuve', 'mer', 'ocean'] as const;
+		for (let i = 1; i < route.length; i++) {
+			const prev = ZONES[route[i - 1]];
+			const cur = ZONES[route[i]];
 			expect(cur.difficulty).toBeGreaterThan(prev.difficulty);
 			expect(cur.valueMultiplier).toBeGreaterThan(prev.valueMultiplier);
 			expect(cur.requiredBoat).toBe(prev.requiredBoat + 1);
 		}
+	});
+
+	it('side zones need a boat that exists', () => {
+		for (const zone of ZONE_IDS) expect(ZONES[zone].requiredBoat).toBeLessThan(BOATS.length);
 	});
 
 	it('a fresh player can catch every rarity except legendary in the river', () => {

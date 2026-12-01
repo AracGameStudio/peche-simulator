@@ -4,9 +4,9 @@
 	 * sauvegarde que le jeu. Ce qu'on pêche et achète ici se retrouve dans le jeu.
 	 */
 	import { onMount } from 'svelte';
-	import { RARITIES, RARITY_INFO, ZONES, ZONE_IDS, RODS, BAITS, BOATS, type ZoneId } from '$lib/game/data';
+	import { RARITIES, RARITY_INFO, ZONES, OPEN_ZONE_IDS, RODS, BAITS, BOATS, type ZoneId } from '$lib/game/data';
 	import { rarityOdds, type Catch } from '$lib/game/dice';
-	import { buy, canFishIn, castLine, inventoryValue, sellAll, travel, upgradeOffers, type UpgradeId } from '$lib/game/progression';
+	import { buy, canEnter, castLine, inventoryValue, sellAll, teleport, upgradeOffers, type UpgradeId } from '$lib/game/progression';
 	import { simulate, type Milestone } from '$lib/game/simulate';
 	import { Game } from '$lib/game/game.svelte';
 	import { SPECIES, speciesIn } from '$lib/game/species';
@@ -34,7 +34,7 @@
 	const odds = $derived.by(() => {
 		// Dépend de l'équipement : recalculé seulement quand il change.
 		const loadout = { dice: [...game.dice], rod: game.rod, bait: game.bait };
-		return ZONE_IDS.map((zone) => ({ zone, ...rarityOdds(loadout, zone, 4000) }));
+		return OPEN_ZONE_IDS.map((zone) => ({ zone, ...rarityOdds(loadout, zone, 4000) }));
 	});
 
 	/** Toute action qui change la partie est sauvegardée tout de suite. */
@@ -52,7 +52,8 @@
 	}
 
 	const purchase = (id: UpgradeId) => act(() => buy(game, id));
-	const go = (zone: ZoneId) => act(() => travel(game, zone));
+	/** Comme depuis un port : le bateau se retrouve à quai dans le port de la zone. */
+	const go = (zone: ZoneId) => act(() => teleport(game, zone));
 	const cheat = (amount: number) => act(() => (game.money += amount));
 
 	function reset() {
@@ -162,13 +163,13 @@
 			</thead>
 			<tbody>
 				{#each odds as row (row.zone)}
-					<tr class:current={row.zone === game.zone} class:locked={!canFishIn(game, row.zone)}>
+					<tr class:current={row.zone === game.zone} class:locked={!canEnter(game, row.zone)}>
 						<td>{ZONES[row.zone].label} <small>(−{ZONES[row.zone].difficulty}, ×{ZONES[row.zone].valueMultiplier})</small></td>
 						{#each RARITIES as r (r)}<td>{pct(row.odds[r])}</td>{/each}
 						<td>🪙 {row.averageValue.toFixed(1)}</td>
 						<td>
 							{#if row.zone === game.zone}ici
-							{:else if canFishIn(game, row.zone)}<button onclick={() => go(row.zone)}>Y aller</button>
+							{:else if canEnter(game, row.zone)}<button onclick={() => go(row.zone)}>Y aller</button>
 							{:else}🔒 {BOATS[ZONES[row.zone].requiredBoat].label}{/if}
 						</td>
 					</tr>
@@ -180,7 +181,7 @@
 	<section class="card wide">
 		<h2>Carnet de pêche</h2>
 		<p class="hint">{Object.keys(game.journal).length} / {SPECIES.length} poissons découverts</p>
-		{#each ZONE_IDS as zone (zone)}
+		{#each OPEN_ZONE_IDS as zone (zone)}
 			<h3>{ZONES[zone].label} <small>· {MAPS[zone].boatName} · {speciesIn(zone).filter((s) => game.journal[s.id]).length}/20</small></h3>
 			<div class="journal">
 				{#each speciesIn(zone) as species (species.id)}

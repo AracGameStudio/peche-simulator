@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { PER_RARITY, SPECIES, SPECIES_BY_ID, pickSpecies, speciesIn } from './species';
-import { RARITIES, ZONE_IDS } from './data';
+import { OPEN_ZONE_IDS, RARITIES } from './data';
 
 describe('species catalog', () => {
 	it('has 20 different fish per zone with the expected rarity split', () => {
-		for (const zone of ZONE_IDS) {
+		for (const zone of OPEN_ZONE_IDS) {
 			const fish = speciesIn(zone);
 			expect(fish).toHaveLength(20);
 			expect(new Set(fish.map((f) => f.name)).size).toBe(20);
@@ -18,7 +18,7 @@ describe('species catalog', () => {
 	});
 
 	it('makes the last fish of a rarity the rarest and most valuable', () => {
-		for (const zone of ZONE_IDS) {
+		for (const zone of OPEN_ZONE_IDS) {
 			for (const rarity of RARITIES) {
 				const pool = speciesIn(zone, rarity);
 				for (let i = 1; i < pool.length; i++) {

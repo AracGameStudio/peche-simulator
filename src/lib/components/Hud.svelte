@@ -1,8 +1,10 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import type { Game } from '$lib/game/game.svelte';
 	import type { Fishing } from '$lib/game/fishing.svelte';
-	import { RARITY_INFO, ZONES, ZONE_IDS, type ZoneId } from '$lib/game/data';
-	import { canFishIn, inventoryValue, sellAll, travel } from '$lib/game/progression';
+	import { BOATS, RARITY_INFO, ZONES, type ZoneId } from '$lib/game/data';
+	import { canEnter, inventoryValue, sellAll, teleport, zonesUnlockedBy } from '$lib/game/progression';
+	import { PORTS } from '$lib/game/map';
 	import { MAPS } from '$lib/game/world';
 	import { fishSpriteUrl } from '$lib/game/sprite';
 	import { captionFor } from '$lib/game/captions';
@@ -13,15 +15,15 @@
 	let {
 		game,
 		fishing,
-		nearSpot,
 		onfish,
+		onport,
 		onmenu,
 		onbook
 	}: {
 		game: Game;
 		fishing: Fishing;
-		nearSpot: boolean;
 		onfish: () => void;
+		onport: () => void;
 		onmenu: () => void;
 		onbook: () => void;
 	} = $props();
@@ -60,13 +62,33 @@
 		game.save();
 	}
 
-	const unlockedZones = $derived(ZONE_IDS.filter((z) => canFishIn(game.data, z)));
+	/** Message quand on bute contre une zone fermée. */
+	const blockedText = $derived.by(() => {
+		const zone = game.blocked?.zone;
+		if (!zone) return null;
+		const info = ZONES[zone];
+		if (info.comingSoon) return `🚧 ${info.label} : bientôt disponible`;
+		return `🔒 ${info.label} : il te faut le ${BOATS[info.requiredBoat].label}`;
+	});
 
-	function go(zone: ZoneId) {
+	// Nouveau bateau : on annonce les zones qu'il ouvre, avec un raccourci vers leur port.
+	let newBoat = $state<{ boat: string; zones: ZoneId[] } | null>(null);
+	let lastBoat = untrack(() => game.data.boat);
+	$effect(() => {
+		const boat = game.data.boat;
+		if (boat > lastBoat) {
+			newBoat = { boat: BOATS[boat].label, zones: zonesUnlockedBy(boat).filter((z) => canEnter(game.data, z)) };
+		}
+		lastBoat = boat;
+	});
+
+	function goToPort(zone: ZoneId) {
 		if (fishing.busy) return;
 		fishing.dismiss();
-		travel(game.data, zone);
+		teleport(game.data, zone);
+		game.stop();
 		game.save();
+		newBoat = null;
 	}
 
 	// Carton de titre à chaque arrivée dans une zone.
@@ -95,14 +117,18 @@
 			<button onclick={sell}>Vendre {fishCount} poisson{fishCount > 1 ? 's' : ''} (+{money(pending)} 🪙)</button>
 		{/if}
 	</div>
-	{#if unlockedZones.length > 1}
-		<nav class="zones" aria-label="Zones de pêche">
-			{#each unlockedZones as zone (zone)}
-				<button class:current={zone === game.data.zone} disabled={fishing.busy} onclick={() => go(zone)}>
-					{ZONES[zone].label}
-				</button>
+	{#if blockedText}
+		<div class="blocked" role="status">{blockedText}</div>
+	{/if}
+
+	{#if newBoat}
+		<div class="new-boat">
+			<strong>Nouveau bateau : {newBoat.boat} !</strong>
+			{#each newBoat.zones as zone (zone)}
+				<button onclick={() => goToPort(zone)}>⚓ Y aller : {PORTS[zone].label}</button>
 			{/each}
-		</nav>
+			<button class="later" onclick={() => (newBoat = null)}>Plus tard</button>
+		</div>
 	{/if}
 
 	{#key arrival}
@@ -164,12 +190,16 @@
 	{/if}
 
 	<div class="bottom">
-		{#if nearSpot && !fishing.busy}
-			<button class="fish-button" onclick={onfish}>🎣 Pêcher <kbd>E</kbd></button>
+		{#if !fishing.busy}
+			<div class="actions">
+				<button class="fish-button" onclick={onfish}>🎣 Pêcher <kbd>E</kbd></button>
+				{#if game.port}
+					<button class="port-button" onclick={onport}>⚓ {game.port.label} <kbd>P</kbd></button>
+				{/if}
+			</div>
 		{/if}
 		<div class="help">
-			{ZONES[game.data.zone].label} · {MAPS[game.data.zone].boatName} · ZQSD / WASD / flèches{#if !nearSpot}
-				· Approche-toi de la bande jaune pour pêcher{/if} · <a href="/labo">Labo (boutique)</a>
+			{ZONES[game.data.zone].label} · {MAPS[game.data.zone].boatName} · ZQSD / WASD / flèches pour naviguer · <a href="/labo">Labo (boutique)</a>
 		</div>
 	</div>
 </div>
@@ -204,24 +234,56 @@
 		align-items: center;
 		font-size: 0.85rem;
 	}
-	.zones {
+	.blocked {
 		position: absolute;
 		top: 64px;
 		left: 50%;
 		transform: translateX(-50%);
+		padding: 8px 16px;
+		border-radius: 999px;
+		background: rgba(43, 43, 56, 0.85);
+		font-weight: 700;
+		white-space: nowrap;
+		animation: bump 0.25s ease-out;
+	}
+	.new-boat {
+		position: absolute;
+		top: 64px;
+		left: 16px;
 		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
 		gap: 6px;
+		padding: 12px 14px;
+		border-radius: 16px;
+		background: rgba(11, 58, 83, 0.85);
+		pointer-events: auto;
+	}
+	.new-boat .later {
+		background: transparent;
+		color: #fff;
+		opacity: 0.8;
+		padding: 2px 4px;
+	}
+	@keyframes bump {
+		from {
+			transform: translateX(-50%) scale(0.9);
+			opacity: 0;
+		}
+	}
+	.actions {
+		display: flex;
+		gap: 10px;
 		flex-wrap: wrap;
 		justify-content: center;
-		max-width: 50vw;
 	}
-	.zones button.current {
-		background: #f0c040;
-		font-weight: 700;
-	}
-	.zones button:disabled {
-		opacity: 0.6;
-		cursor: default;
+	.port-button {
+		font-size: 1.1rem;
+		font-weight: 800;
+		padding: 12px 22px;
+		background: #2f6f9a;
+		color: #fff;
+		box-shadow: 0 4px 0 #1f4f70;
 	}
 	.arrival {
 		position: absolute;

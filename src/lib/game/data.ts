@@ -23,57 +23,66 @@ export const RARITY_INFO: Record<Rarity, RarityInfo> = {
 	legendaire: { label: 'Légendaire', minScore: 22, baseValue: 100, color: '#f0a020' }
 };
 
-export const ZONE_IDS = ['riviere', 'lac', 'fleuve', 'mer', 'ocean'] as const;
+/** Ordre de progression : c'est aussi l'ordre d'affichage (carnet, labo). */
+export const ZONE_IDS = ['riviere', 'lac', 'fleuve', 'mer', 'marecage', 'ocean', 'tropiques', 'pole'] as const;
 export type ZoneId = (typeof ZONE_IDS)[number];
 
 export interface Zone {
 	id: ZoneId;
 	label: string;
-	/** Niveau de bateau nécessaire pour y aller. */
+	/** Niveau de bateau nécessaire pour y entrer. */
 	requiredBoat: number;
 	/** Retirée du score : plus la zone est profonde, plus c'est dur d'avoir du rare. */
 	difficulty: number;
 	/** Multiplie la valeur des poissons pêchés ici. */
 	valueMultiplier: number;
+	/** Zone posée sur la carte mais pas encore jouable (pas encore de poissons). */
+	comingSoon?: boolean;
 }
 
 export const ZONES: Record<ZoneId, Zone> = {
-	riviere: {
-		id: 'riviere',
-		label: 'Rivière',
-		requiredBoat: 0,
-		difficulty: 0,
-		valueMultiplier: 1
-	},
-	lac: {
-		id: 'lac',
-		label: 'Lac',
-		requiredBoat: 1,
-		difficulty: 3,
-		valueMultiplier: 2
-	},
-	fleuve: {
-		id: 'fleuve',
-		label: 'Fleuve',
-		requiredBoat: 2,
-		difficulty: 6,
-		valueMultiplier: 3.5
-	},
-	mer: {
-		id: 'mer',
-		label: 'Mer',
-		requiredBoat: 3,
-		difficulty: 10,
-		valueMultiplier: 6
-	},
-	ocean: {
-		id: 'ocean',
-		label: 'Océan',
-		requiredBoat: 4,
-		difficulty: 15,
-		valueMultiplier: 10
-	}
+	riviere: { id: 'riviere', label: 'Rivière', requiredBoat: 0, difficulty: 0, valueMultiplier: 1 },
+	lac: { id: 'lac', label: 'Lac', requiredBoat: 1, difficulty: 3, valueMultiplier: 2 },
+	fleuve: { id: 'fleuve', label: 'Fleuve', requiredBoat: 2, difficulty: 6, valueMultiplier: 3.5 },
+	mer: { id: 'mer', label: 'Mer', requiredBoat: 3, difficulty: 10, valueMultiplier: 6 },
+	marecage: { id: 'marecage', label: 'Marécage', requiredBoat: 3, difficulty: 8, valueMultiplier: 5, comingSoon: true },
+	ocean: { id: 'ocean', label: 'Océan', requiredBoat: 4, difficulty: 15, valueMultiplier: 10 },
+	tropiques: { id: 'tropiques', label: 'Tropiques', requiredBoat: 4, difficulty: 17, valueMultiplier: 12, comingSoon: true },
+	pole: { id: 'pole', label: 'Pôle', requiredBoat: 4, difficulty: 19, valueMultiplier: 14, comingSoon: true }
 };
+
+/** Zones où l'on peut déjà pêcher (les autres sont sur la carte mais fermées). */
+export const OPEN_ZONE_IDS: ZoneId[] = ZONE_IDS.filter((z) => !ZONES[z].comingSoon);
+
+/** Règle d'accès : le bon niveau de bateau, et une zone ouverte. */
+export function boatCanEnter(boat: number, zone: ZoneId): boolean {
+	return !ZONES[zone].comingSoon && boat >= ZONES[zone].requiredBoat;
+}
+
+/**
+ * Le bateau dans lequel on se trouve dépend de la zone où l'on navigue :
+ * il se transforme en entrant dans une autre zone. Vitesse en unités par seconde.
+ */
+export const ZONE_BOATS: Record<ZoneId, { label: string; maxSpeed: number }> = {
+	riviere: { label: 'Barque', maxSpeed: 5 },
+	lac: { label: 'Bateau à moteur', maxSpeed: 9 },
+	fleuve: { label: 'Péniche', maxSpeed: 7 },
+	mer: { label: 'Cargo', maxSpeed: 11 },
+	marecage: { label: 'Hydroglisseur', maxSpeed: 9 },
+	ocean: { label: 'Chalutier hauturier', maxSpeed: 12 },
+	tropiques: { label: 'Catamaran', maxSpeed: 11 },
+	pole: { label: 'Brise-glace', maxSpeed: 8 }
+};
+
+/** Navigation : accélération (unités/s²), vitesse de virage (radians/s). */
+export const SHIP_ACCELERATION = 8;
+export const SHIP_TURN_RATE = 2.6;
+/** En dessous de cette vitesse, le bateau est à l'arrêt (on peut pêcher). */
+export const SHIP_STOP_SPEED = 0.4;
+/** Taille du monde : une unité de jeu vaut 1 / WORLD_SCALE pixel du dessin de la carte. */
+export const WORLD_SCALE = 0.5;
+/** Distance (unités) à laquelle on peut entrer dans un port. */
+export const PORT_RADIUS = 9;
 
 /** Faces possibles d'un dé, du plus petit au plus gros. Améliorer un dé le fait monter d'un cran. */
 export const DIE_FACES = [4, 6, 8, 10, 12, 20] as const;
@@ -107,7 +116,7 @@ export const BAITS: (EquipmentTier & { rerolls: number })[] = [
 
 /**
  * Bateau : son niveau débloque les zones (voir Zone.requiredBoat).
- * Acheter un bateau emmène dans la zone qu'il débloque, avec sa propre carte.
+ * On y va en naviguant, ou en se téléportant depuis un port.
  */
 export const BOATS: EquipmentTier[] = [
 	{ label: 'Barque', cost: 0 },

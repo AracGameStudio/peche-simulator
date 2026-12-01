@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { shipAtPort } from './navigation';
+import { fishingSpot } from './world';
 import {
 	SAVE_KEY,
 	loadFromStorage,
@@ -31,9 +33,32 @@ describe('parseSave', () => {
 		expect(parseSave(JSON.stringify({ version: 1, money: 'lots' }))).toEqual(newGame());
 	});
 
-	it('migrates a version 1 save, keeping money and position', () => {
+	it('migrates a version 1 save, keeping money and starting at the river port', () => {
 		const v1 = JSON.stringify({ version: 1, money: 12, player: { x: 1, z: 2 }, savedAt: 5 });
-		expect(parseSave(v1)).toEqual({ ...newGame(), money: 12, player: { x: 1, z: 2 }, savedAt: 5 });
+		expect(parseSave(v1)).toEqual({ ...newGame(), money: 12, savedAt: 5 });
+	});
+
+	it('migrates a version 2 save by docking the boat at the port of its zone', () => {
+		const v2 = JSON.stringify({ ...newGame(), version: 2, ship: undefined, boat: 2, zone: 'fleuve', player: { x: 0, z: 0 } });
+		const save = parseSave(v2);
+		expect(save.version).toBe(3);
+		expect(save.zone).toBe('fleuve');
+		expect(save.ship).toEqual(shipAtPort('fleuve'));
+		expect(save.player).toEqual(fishingSpot('fleuve'));
+	});
+
+	it('keeps a valid boat position from a version 3 save', () => {
+		const ship = { ...shipAtPort('riviere'), x: shipAtPort('riviere').x - 3 };
+		expect(parseSave(JSON.stringify({ ...newGame(), ship })).ship).toEqual(ship);
+	});
+
+	it('sends a boat stranded on land or in a forbidden zone back to port', () => {
+		const onLand = parseSave(JSON.stringify({ ...newGame(), ship: { x: 340, z: 25, heading: 0 } }));
+		expect(onLand.ship).toEqual(shipAtPort('riviere'));
+		// Dans le lac sans le bateau à moteur : retour à la rivière.
+		const lake = parseSave(JSON.stringify({ ...newGame(), zone: 'lac', ship: shipAtPort('lac') }));
+		expect(lake.zone).toBe('riviere');
+		expect(lake.ship).toEqual(shipAtPort('riviere'));
 	});
 
 	it('drops invalid equipment and dice', () => {
@@ -55,7 +80,6 @@ describe('parseSave', () => {
 		const data = {
 			...newGame(),
 			money: 42,
-			player: { x: 1.5, z: -2 },
 			dice: [8, 6, 4],
 			rod: 2,
 			journal: { 'riviere:truite-fario': 3 }

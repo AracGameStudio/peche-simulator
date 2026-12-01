@@ -6,7 +6,7 @@ Le guide pour débuter (GitHub, Git, Node.js, tester le jeu) est dans [docs/GUID
 
 ## Vision
 
-Un jeu de pêche **incrémental** dans le navigateur, en vue de dessus, en **low-poly**. Le cœur du jeu, ce sont des **lancers de dés** : on lance ses dés, on obtient un score, et ce score décide de la rareté du poisson pêché, donc de sa valeur. On vend les poissons pour améliorer ses dés ou acheter de l'équipement, afin de faire de plus gros scores et de pêcher des poissons plus rares.
+Un jeu de pêche **incrémental** dans le navigateur, en vue de dessus, en **low-poly**, dans un **monde ouvert** où l'on navigue d'une zone à l'autre. Le cœur du jeu, ce sont des **lancers de dés** : on lance ses dés, on obtient un score, et ce score décide de la rareté du poisson pêché, donc de sa valeur. On vend les poissons pour améliorer ses dés ou acheter de l'équipement, afin de faire de plus gros scores et de pêcher des poissons plus rares.
 
 Principes à respecter :
 
@@ -43,13 +43,16 @@ Avant chaque PR : `npm run check` et `npm test` doivent passer.
   - `species.ts` : les 100 poissons (20 par zone). `sprite.ts` les dessine en SVG.
   - `measures.ts` : taille et poids de référence, tirage du sexe/taille/poids, records.
   - `progression.ts` : enregistrer une prise, vendre, acheter, voyager.
-  - `save.ts` : sauvegarde localStorage (version 2) avec migration des anciennes sauvegardes.
+  - `save.ts` : sauvegarde localStorage (version 3 : position du bateau sur la carte) avec migration des anciennes sauvegardes (v1 et v2 : bateau remis au port de sa zone).
   - `fishing.ts` + `fishing.svelte.ts` : déroulé d'une pêche (lancer, attente, ferrage, résultat).
-  - `world.ts` : une carte et un bateau par zone. `movement.ts` : déplacement sur le pont.
+  - `map.ts` : **la carte du monde ouvert** (formes d'eau de chaque zone, terres, ports), tracée d'après `docs/carte-monde.png`. `zonesAt(x, z)` dit dans quelle(s) zone(s) on est.
+  - `navigation.ts` : pilotage du bateau (accélération, virage, collisions, blocage à l'entrée d'une zone fermée, changement de zone).
+  - `world.ts` : apparence du bateau et de l'ambiance de chaque zone. `movement.ts` : direction des touches.
+  - `decor.ts` : décor du monde (arbres, roseaux, maisons, rochers...), placé une fois pour toutes.
   - `audio.ts` : tous les sons synthétisés en Web Audio (aucun fichier audio).
   - `gear.ts` : apparence de l'équipement (couleur de canne, appât, dés).
   - `simulate.ts` : joueur automatique pour mesurer le rythme de progression.
-- `src/lib/components/` : scène 3D Threlte et interface (`Hud.svelte`, `MainMenu.svelte`, `FishBook.svelte`, `Player.svelte`, `Water.svelte`...).
+- `src/lib/components/` : scène 3D Threlte et interface (`World.svelte` terrain et décor, `Port.svelte`, `PortMenu.svelte`, `Hud.svelte`, `MainMenu.svelte`, `FishBook.svelte`, `Player.svelte`, `Water.svelte`...).
 - `src/routes/+page.svelte` : le jeu. `src/routes/labo/` : page « Labo » sans 3D qui partage la sauvegarde et **sert de boutique** pour l'instant.
 
 Conventions : la logique va dans `src/lib/game/` avec des tests, l'affichage dans les composants. Les fonctions aléatoires prennent un `rng` en paramètre pour être testables. Les touches clavier utilisent `e.code` (marche en AZERTY et QWERTY).
@@ -64,17 +67,28 @@ Conventions : la logique va dans `src/lib/game/` avec des tests, l'affichage dan
 6. Dés : on peut monter le plus petit dé d'un cran (d4 → d6 → d8 → d10 → d12 → d20) ou ajouter un dé (6 maximum).
 7. Les prix sont dans `data.ts`. Ils ont été réglés pour qu'on atteigne l'océan en environ 750 lancers (vérifiable avec le joueur automatique du Labo).
 
-## Zones et bateaux
+## Monde ouvert, zones et bateaux
 
-Chaque zone a sa propre carte, son bateau et ses 20 poissons. Acheter un bateau emmène directement dans sa zone.
+Toutes les zones sont sur une seule carte (`docs/carte-monde.png`, tracée dans `map.ts`). On navigue de l'une à l'autre sans changement de scène.
 
-| Zone | Bateau | Difficulté | Valeur ×  |
-|---|---|---|---|
-| Rivière | Barque (départ) | 0 | 1 |
-| Lac | Bateau à moteur | 3 | 2 |
-| Fleuve | Péniche | 6 | 3,5 |
-| Mer | Cargo | 10 | 6 |
-| Océan | Chalutier hauturier | 15 | 10 |
+- **Le bateau se transforme** en celui de la zone où l'on entre (une gerbe d'écume masque le changement). Les zones se chevauchent un peu à leurs frontières : on garde son bateau tant qu'on est dans le chevauchement, pour ne pas changer sans arrêt.
+- **Une zone sans le bon bateau est bloquée** : le bateau s'arrête à la limite et un message dit quel bateau il faut.
+- **L'écluse** : la rivière traverse le fleuve. Une barque passe d'un côté à l'autre (vers le lac) sans entrer dans le fleuve, et une péniche qui descend le fleuve reste une péniche en croisant la rivière.
+- **Ports** : un par zone. Près d'un port (bouton ⚓ ou touche P), on se téléporte vers le port d'une zone débloquée ; le bateau change à l'arrivée. Le menu du port accueillera la boutique.
+- **Acheter un bateau ne téléporte plus** : une annonce propose d'aller au port de la nouvelle zone.
+
+| Zone | Bateau | Bateau à posséder | Difficulté | Valeur × |
+|---|---|---|---|---|
+| Rivière | Barque | Barque (départ) | 0 | 1 |
+| Lac | Bateau à moteur | Bateau à moteur | 3 | 2 |
+| Fleuve | Péniche | Péniche | 6 | 3,5 |
+| Mer | Cargo | Cargo | 10 | 6 |
+| Marécage | Hydroglisseur | Cargo | 8 | 5 |
+| Océan | Chalutier hauturier | Chalutier hauturier | 15 | 10 |
+| Tropiques | Catamaran | Chalutier hauturier | 17 | 12 |
+| Pôle | Brise-glace | Chalutier hauturier | 19 | 14 |
+
+Le marécage, les tropiques et le pôle sont sur la carte mais **pas encore ouverts** (`comingSoon` dans `data.ts`) : il leur manque leurs 20 poissons et leur décor. L'hydroglisseur, le catamaran et le brise-glace ne s'achètent pas : ce sont les bateaux de ces zones.
 
 Note : la demande initiale disait « péniche sur l'océan ». Une péniche est un bateau fluvial, donc elle a été placée sur le fleuve, et le propriétaire en a été informé.
 
@@ -98,15 +112,19 @@ Note : la demande initiale disait « péniche sur l'océan ». Une péniche est 
 
 ## Contrôles
 
-- Déplacement : ZQSD, WASD ou flèches.
-- Pêcher : bouton « Pêcher », E ou Espace (près du bord du bateau).
+- Naviguer : ZQSD, WASD ou flèches (le haut de l'écran est le nord de la carte).
+- Pêcher : bouton « Pêcher », E ou Espace (le bateau s'arrête et le pingouin lance sa ligne depuis le bastingage).
+- Port : bouton ⚓ ou P, près d'un port.
 - Carnet : 📖 ou C. Menu : Échap ou ☰.
 
 ## État actuel et suite
 
-Fait (PR #1 à #7) : socle, moteur de dés, pêche animée, une carte par zone, 100 poissons, pingouin, ambiance et musique, menu, équipement visible, carnet des poissons.
+Fait (PR #1 à #8) : socle, moteur de dés, pêche animée, une carte par zone, 100 poissons, pingouin, ambiance et musique, menu, équipement visible, carnet des poissons, guide débutant. Puis : **monde ouvert** (une seule carte, navigation, bateau qui se transforme, ports et téléportation, écluse).
 
-**Prochaine étape : la boutique dans le jeu.** Aujourd'hui on achète les améliorations dans la page `/labo`. Il faut une boutique dans la scène 3D (par exemple un marchand sur le quai ou un menu boutique). Ensuite : polish (modèles, animations, interface).
+**Prochaines étapes :**
+1. Ouvrir le marécage, les tropiques et le pôle : 3 × 20 poissons (`species.ts`, `measures.ts`), décor de chaque zone, puis retirer `comingSoon`.
+2. La boutique dans le menu des ports (aujourd'hui on achète dans la page `/labo`).
+3. Polish (modèles, animations, interface).
 
 ## Façon de travailler
 

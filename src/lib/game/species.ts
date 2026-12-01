@@ -50,7 +50,8 @@ export const PER_RARITY: Record<Rarity, number> = {
 	legendaire: 2
 };
 
-const CATALOG: Record<ZoneId, Record<Rarity, Entry[]>> = {
+/** Les zones « bientôt disponibles » n'ont pas encore de poissons. */
+const CATALOG: Partial<Record<ZoneId, Record<Rarity, Entry[]>>> = {
 	riviere: {
 		commun: [
 			['Goujon', 'classique', '#9a8f6e', '#e6dcc0', '#b5a77e', 'taches', '#5c5440', true],
@@ -226,8 +227,10 @@ function slug(name: string): string {
 function build(): Species[] {
 	const list: Species[] = [];
 	for (const zone of ZONE_IDS) {
+		const catalog = CATALOG[zone];
+		if (!catalog) continue;
 		for (const rarity of RARITIES) {
-			const entries = CATALOG[zone][rarity];
+			const entries = catalog[rarity];
 			entries.forEach(([name, shape, body, belly, fin, pattern = 'aucun', patternColor = '#000', whiskers], i) => {
 				// Valeur : de ×0,8 (le plus courant) à ×1,4 (le plus rare) de la valeur de la rareté.
 				const spread = entries.length > 1 ? i / (entries.length - 1) : 0;
@@ -274,6 +277,6 @@ export function pickSpecies(zone: ZoneId, rarity: Rarity, rng: () => number = Ma
 export function migrateFishId(id: string): string | null {
 	if (SPECIES_BY_ID[id]) return id;
 	const [zone, rarity] = id.split(':') as [ZoneId, Rarity];
-	if (ZONE_IDS.includes(zone) && RARITIES.includes(rarity)) return speciesIn(zone, rarity)[0].id;
+	if (ZONE_IDS.includes(zone) && RARITIES.includes(rarity)) return speciesIn(zone, rarity)[0]?.id ?? null;
 	return null;
 }
