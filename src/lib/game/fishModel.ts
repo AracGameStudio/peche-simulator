@@ -1,3 +1,4 @@
+import { CATCH_ANIMATION } from './data';
 import type { Look, Pattern, Shape, Species } from './species';
 
 /**
@@ -269,4 +270,13 @@ export function displayLength(lengthCm: number): number {
  */
 export function relativeSize(lengthCm: number, referenceCm: number): number {
 	return clamp(lengthCm / referenceCm, 0.6, 1.4);
+}
+
+/**
+ * Longueur du poisson présenté au-dessus du pingouin : celle de la scène,
+ * bornée pour qu'un très grand poisson ne sorte pas de l'écran et qu'un très
+ * petit reste visible.
+ */
+export function catchLength(lengthCm: number): number {
+	return clamp(displayLength(lengthCm) * CATCH_ANIMATION.sizeFactor, CATCH_ANIMATION.minLength, CATCH_ANIMATION.maxLength);
 }
