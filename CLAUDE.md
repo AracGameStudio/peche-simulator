@@ -111,7 +111,7 @@ Note : la demande initiale disait « péniche sur l'océan ». Une péniche est 
 - Héros : un **pingouin en ciré jaune** de marin.
 - Ambiance **cosy et douce**, formes arrondies, couleurs chaudes.
 - Au moment de la prise : le poisson saute hors de l'eau, le pingouin le brandit, une bulle donne le nom, la rareté, le sexe, la taille et le poids, avec une petite fanfare originale.
-- Eau animée par shader : courant sur la rivière et le fleuve, houle, remous et écume en mer et sur l'océan. Mouettes.
+- Eau animée par shader : courant sur la rivière et le fleuve, houle, remous et écume en mer et sur l'océan. Le sillage suit la trace réelle de la poupe (`wakeTrail.ts`) avec un motif ancré dans le monde : il ne saute pas, suit les virages et s'efface à l'arrêt (réglages `WAKE` en haut de `Water.svelte`). Mouettes.
 - Musique douce et nostalgique, composée et synthétisée pour le jeu, avec le bruit des vagues et des mouettes. Boutons 🎵 et 🔊.
 - L'équipement se voit : couleur de la canne selon le niveau, appât au bout de la ligne, dés sur un plateau.
 - Menu de lancement : titre PECHE SIMULATOR, Jouer, Crédits (« Ata c'est le meilleur »), Quitter.
