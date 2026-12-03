@@ -1,5 +1,5 @@
 <script lang="ts">
-	import CuteEye from './CuteEye.svelte';
+	import Penguin from './Penguin.svelte';
 	import { T, useTask } from '@threlte/core';
 	import type { BufferGeometry } from 'three';
 	import { Vector3 } from 'three';
@@ -104,88 +104,9 @@
 	const flipperLift = $derived(arms * (2.6 + Math.sin(time * 9) * 0.12) + (1 - arms) * Math.sin(bob) * 0.25);
 </script>
 
-<!-- Le pêcheur : un pingouin en ciré et chapeau de marin jaunes. Il regarde vers +z. -->
+<!-- Le pêcheur : un pingouin habillé selon sa garde-robe (Penguin.svelte). Il regarde vers +z. -->
 <T.Group position={[player.x, deckY + Math.abs(Math.sin(bob)) * 0.08 + arms * Math.abs(Math.sin(time * 9)) * 0.06, player.z]} rotation.y={rotation}>
-	<!-- Pattes -->
-	{#each [-1, 1] as side (side)}
-		<T.Mesh position={[side * 0.15, 0.05, 0.12]} scale={[1, 0.45, 1.5]} castShadow>
-			<T.SphereGeometry args={[0.1, 8, 6]} />
-			<T.MeshStandardMaterial color="#f39c32" flatShading />
-		</T.Mesh>
-	{/each}
-	<!-- Corps noir sous le ciré -->
-	<T.Mesh position.y={0.55} scale={[1, 1.25, 0.95]} castShadow>
-		<T.SphereGeometry args={[0.36, 10, 8]} />
-		<T.MeshStandardMaterial color="#23263a" flatShading />
-	</T.Mesh>
-	<!-- Ciré jaune : un peu évasé en bas -->
-	<T.Mesh position.y={0.42} castShadow>
-		<T.CylinderGeometry args={[0.33, 0.44, 0.58, 10]} />
-		<T.MeshStandardMaterial color="#f5c518" flatShading />
-	</T.Mesh>
-	<T.Mesh position.y={0.73} castShadow>
-		<T.SphereGeometry args={[0.335, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2]} />
-		<T.MeshStandardMaterial color="#f5c518" flatShading />
-	</T.Mesh>
-	<!-- Ventre blanc qui dépasse de l'ouverture du ciré, et boutons -->
-	<T.Mesh position={[0, 0.62, 0.27]} scale={[0.7, 1, 0.4]}>
-		<T.SphereGeometry args={[0.2, 8, 6]} />
-		<T.MeshStandardMaterial color="#f4f1ea" flatShading />
-	</T.Mesh>
-	{#each [0.36, 0.24] as y (y)}
-		<T.Mesh position={[0.13, y, 0.37]}>
-			<T.SphereGeometry args={[0.03, 6, 4]} />
-			<T.MeshStandardMaterial color="#2b2b38" />
-		</T.Mesh>
-	{/each}
-	<!-- Nageoires dans les manches jaunes ; pivot à l'épaule -->
-	{#each [-1, 1] as side (side)}
-		<T.Group position={[side * 0.34, 0.78, 0]} rotation.z={side * (0.25 + flipperLift)}>
-			<T.Mesh position.y={-0.2} scale={[0.35, 1, 0.7]} castShadow>
-				<T.SphereGeometry args={[0.2, 8, 6]} />
-				<T.MeshStandardMaterial color="#f5c518" flatShading />
-			</T.Mesh>
-			<T.Mesh position.y={-0.38} scale={[0.3, 0.6, 0.6]}>
-				<T.SphereGeometry args={[0.16, 8, 6]} />
-				<T.MeshStandardMaterial color="#23263a" flatShading />
-			</T.Mesh>
-		</T.Group>
-	{/each}
-	<!-- Tête, un peu levée vers la caméra pour qu'on voie le visage sous le chapeau -->
-	<T.Group position.y={1.08} rotation.x={-0.45}>
-		<T.Mesh castShadow>
-			<T.SphereGeometry args={[0.27, 10, 8]} />
-			<T.MeshStandardMaterial color="#23263a" flatShading />
-		</T.Mesh>
-		<!-- Visage blanc -->
-		<T.Mesh position={[0, -0.03, 0.14]} scale={[1, 0.85, 0.6]}>
-			<T.SphereGeometry args={[0.2, 10, 8]} />
-			<T.MeshStandardMaterial color="#f4f1ea" flatShading />
-		</T.Mesh>
-		<!-- Gros yeux ronds qui clignent -->
-		{#each [-1, 1] as side (side)}
-			<CuteEye position={[side * 0.092, 0.035, 0.215]} rotation={[0, side * 0.32, 0]} size={0.078} offset={0.7} />
-			<!-- Joues roses -->
-			<T.Mesh position={[side * 0.16, -0.075, 0.2]} scale={[1, 0.6, 0.4]}>
-				<T.SphereGeometry args={[0.04, 6, 4]} />
-				<T.MeshStandardMaterial color="#f29bb0" />
-			</T.Mesh>
-		{/each}
-		<!-- Bec -->
-		<T.Mesh position={[0, -0.075, 0.3]} rotation.x={Math.PI / 2} scale={[1.3, 1, 0.7]}>
-			<T.ConeGeometry args={[0.06, 0.14, 6]} />
-			<T.MeshStandardMaterial color="#f39c32" flatShading />
-		</T.Mesh>
-		<!-- Chapeau de marin jaune : dôme + large bord, plus long derrière -->
-		<T.Mesh position={[0, 0.12, -0.04]} rotation.x={-0.25} castShadow>
-			<T.SphereGeometry args={[0.24, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2]} />
-			<T.MeshStandardMaterial color="#f5c518" flatShading />
-		</T.Mesh>
-		<T.Mesh position={[0, 0.13, -0.08]} rotation.x={-0.3} scale={[1, 1, 1.2]} castShadow>
-			<T.CylinderGeometry args={[0.31, 0.33, 0.03, 12]} />
-			<T.MeshStandardMaterial color="#f5c518" flatShading />
-		</T.Mesh>
-	</T.Group>
+	<Penguin outfit={game.data.wardrobe.worn} {flipperLift} />
 
 	{#snippet rod()}
 		<T.Mesh position.y={ROD_LENGTH / 2} castShadow>

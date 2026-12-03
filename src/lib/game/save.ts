@@ -4,6 +4,7 @@ import { shipAtPort, shipFits, type Ship } from './navigation';
 import { atBerth } from './mooring';
 import { migrateFishId } from './species';
 import { LOG_LIMIT, type CatchEntry, type SpeciesStats } from './measures';
+import { newWardrobe, parseWardrobe, type Wardrobe } from './wardrobe';
 import { STARTING_DICE, ZONE_IDS, DIE_FACES, RODS, BAITS, BOATS, MAX_DICE, boatCanEnter, type ZoneId } from './data';
 
 export const SAVE_KEY = 'peche-simulator:save';
@@ -22,8 +23,16 @@ export interface SaveData {
 	moored: ZoneId | null;
 	/** Nombre de faces de chaque dé possédé. */
 	dice: number[];
+	/** Dés possédés mais rangés dans le sac (pas lancés). */
+	spareDice: number[];
+	/** Canne et appât équipés. */
 	rod: number;
 	bait: number;
+	/** Meilleure canne et meilleur appât possédés (on possède aussi tous ceux d'avant). */
+	bestRod: number;
+	bestBait: number;
+	/** Habits du pingouin. */
+	wardrobe: Wardrobe;
 	boat: number;
 	/** Zone où se trouve le bateau : elle décide du modèle de bateau et des poissons. */
 	zone: ZoneId;
@@ -50,8 +59,12 @@ export function newGame(): SaveData {
 		ship: shipAtPort('riviere'),
 		moored: 'riviere',
 		dice: [...STARTING_DICE],
+		spareDice: [],
 		rod: 0,
 		bait: 0,
+		bestRod: 0,
+		bestBait: 0,
+		wardrobe: newWardrobe(),
 		boat: 0,
 		zone: 'riviere',
 		inventory: {},
@@ -125,6 +138,23 @@ function parseLog(value: unknown): Record<string, CatchEntry[]> {
 	return result;
 }
 
+/**
+ * Dés, cannes et appâts. Avant l'inventaire, on n'avait que l'équipement en main :
+ * il devient le meilleur possédé, et le sac de dés est vide.
+ */
+function parseGear(data: Record<string, unknown>) {
+	const dice = parseDice(data.dice);
+	let spareDice = Array.isArray(data.spareDice)
+		? data.spareDice.filter((f) => (DIE_FACES as readonly number[]).includes(f))
+		: [];
+	spareDice = spareDice.slice(0, Math.max(0, MAX_DICE - dice.length));
+	const rod = isLevel(data.rod, RODS.length - 1) ? data.rod : 0;
+	const bait = isLevel(data.bait, BAITS.length - 1) ? data.bait : 0;
+	const bestRod = isLevel(data.bestRod, RODS.length - 1) ? Math.max(data.bestRod, rod) : rod;
+	const bestBait = isLevel(data.bestBait, BAITS.length - 1) ? Math.max(data.bestBait, bait) : bait;
+	return { dice, spareDice, rod, bait, bestRod, bestBait, wardrobe: parseWardrobe(data.wardrobe) };
+}
+
 function parseShip(value: unknown): Ship | null {
 	const ship = value as Partial<Ship> | undefined;
 	if (!ship || !isFiniteNumber(ship.x) || !isFiniteNumber(ship.z) || !isFiniteNumber(ship.heading)) return null;
@@ -168,9 +198,7 @@ export function parseSave(raw: string | null): SaveData {
 		player: fishingSpot(zone),
 		ship,
 		moored,
-		dice: parseDice(data.dice),
-		rod: isLevel(data.rod, RODS.length - 1) ? data.rod : fresh.rod,
-		bait: isLevel(data.bait, BAITS.length - 1) ? data.bait : fresh.bait,
+		...parseGear(data),
 		boat,
 		zone,
 		inventory: parseCounts(data.inventory),

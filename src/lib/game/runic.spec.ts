@@ -102,8 +102,8 @@ describe('valeur', () => {
 
 	it('l\'inventaire et la vente comptent les runiques à leur vraie valeur', () => {
 		const state = newGame();
-		const normal = castLine(state, seeded(1));
-		const runic = castLine(state, seeded(2), { forceRunic: true });
+		const normal = castLine(state, seeded(1))!;
+		const runic = castLine(state, seeded(2), { forceRunic: true })!;
 		expect(state.runicInventory[runic.fishId]).toBe(1);
 		expect(inventoryCount(state)).toBe(2);
 		const expected = normal.value + SPECIES_BY_ID[runic.fishId].value * RUNIC.valueMultiplier;
@@ -119,7 +119,7 @@ describe('valeur', () => {
 describe('carnet et sauvegarde', () => {
 	it('retient par espèce qu\'on a pêché un runique, et marque la prise dans l\'historique', () => {
 		const state = newGame();
-		const normal = castLine(state, seeded(5));
+		const normal = castLine(state, seeded(5))!;
 		expect(state.runics).toEqual({});
 		expect(state.log[normal.fishId].at(-1)?.runic).toBeUndefined();
 
@@ -136,7 +136,7 @@ describe('carnet et sauvegarde', () => {
 
 	it('le drapeau runique survit à la sauvegarde', () => {
 		const state = newGame();
-		const result = castLine(state, seeded(9), { forceRunic: true });
+		const result = castLine(state, seeded(9), { forceRunic: true })!;
 		const loaded = parseSave(serializeSave(state));
 		expect(loaded.runics).toEqual({ [result.fishId]: 1 });
 		expect(loaded.runicInventory).toEqual({ [result.fishId]: 1 });
@@ -160,7 +160,7 @@ describe('carnet et sauvegarde', () => {
 
 	it('ignore un faux drapeau runique dans l\'historique', () => {
 		const state = newGame();
-		const result = castLine(state, seeded(12));
+		const result = castLine(state, seeded(12))!;
 		const raw = JSON.parse(serializeSave(state));
 		raw.log[result.fishId][0].runic = 'oui';
 		expect(parseSave(JSON.stringify(raw)).log[result.fishId][0].runic).toBeUndefined();

@@ -3,7 +3,7 @@
 	import type { Game } from '$lib/game/game.svelte';
 	import type { Fishing } from '$lib/game/fishing.svelte';
 	import { BOATS, RARITY_INFO, RUNIC, ZONES, boatWithArticle, type ZoneId } from '$lib/game/data';
-	import { canEnter, inventoryCount, inventoryValue, sellAll, zonesUnlockedBy } from '$lib/game/progression';
+	import { canEnter, inventoryCapacity, inventoryCount, zonesUnlockedBy } from '$lib/game/progression';
 	import { PORTS } from '$lib/game/map';
 	import { MAPS } from '$lib/game/world';
 	import FishViewer from './fish/FishViewer.svelte';
@@ -19,7 +19,8 @@
 		onport,
 		onunmoor,
 		onmenu,
-		onbook
+		onbook,
+		oninventory
 	}: {
 		game: Game;
 		fishing: Fishing;
@@ -28,6 +29,7 @@
 		onunmoor: () => void;
 		onmenu: () => void;
 		onbook: () => void;
+		oninventory: () => void;
 	} = $props();
 
 	// Confettis du record : positions et couleurs fixes, l'animation fait le reste.
@@ -43,7 +45,17 @@
 	const money = (n: number) => Math.floor(n).toLocaleString('fr-FR');
 
 	const fishCount = $derived(inventoryCount(game.data));
-	const pending = $derived(inventoryValue(game.data.inventory, game.data.runicInventory));
+	const capacity = $derived(inventoryCapacity(game.data));
+	const full = $derived(fishCount >= capacity);
+
+	// Lancer refusé faute de place : un message s'affiche quelques secondes.
+	let fullNotice = $state(false);
+	$effect(() => {
+		if (!fishing.blockedAt) return;
+		fullNotice = true;
+		const id = setTimeout(() => (fullNotice = false), 2500);
+		return () => clearTimeout(id);
+	});
 
 	// Confettis runiques : violets et dorés, plus nombreux et qui tombent plus longtemps.
 	const RUNIC_CONFETTI = Array.from({ length: 48 }, (_, i) => ({
@@ -65,11 +77,6 @@
 	function toggleMusic() {
 		musicOff = !musicOff;
 		setMusicOff(musicOff);
-	}
-
-	function sell() {
-		sellAll(game.data);
-		game.save();
 	}
 
 	/** Message quand on bute contre une zone fermée. */
@@ -127,11 +134,16 @@
 <div class="hud">
 	<div class="wallet">
 		<div class="money">🪙 {money(game.data.money)}</div>
-		{#if fishCount > 0}
-			<button onclick={sell}>Vendre {fishCount} poisson{fishCount > 1 ? 's' : ''} (+{money(pending)} 🪙)</button>
-		{/if}
+		<button class="bag" class:full onclick={oninventory} title="Inventaire (I)">🎒 {fishCount} / {capacity} <kbd>I</kbd></button>
 	</div>
-	{#if blockedText}
+	{#if fullNotice}
+		{#key fishing.blockedAt}
+			<div class="blocked" role="status">
+				🎒 Inventaire plein : vends des poissons pour pêcher
+				<button onclick={oninventory}>Ouvrir l'inventaire</button>
+			</div>
+		{/key}
+	{:else if blockedText}
 		<div class="blocked" role="status">{blockedText}</div>
 	{/if}
 
@@ -231,7 +243,7 @@
 	<div class="bottom">
 		{#if !fishing.busy}
 			<div class="actions">
-				<button class="fish-button" onclick={onfish}>🎣 Pêcher <kbd>E</kbd></button>
+				<button class="fish-button" class:full onclick={onfish} title={full ? 'Inventaire plein' : undefined}>🎣 Pêcher <kbd>E</kbd></button>
 				{#if game.port}
 					<button class="port-button" onclick={onport}>⚓ {game.port.label} <kbd>P</kbd></button>
 					<button class="port-button leave" onclick={onunmoor}>⛵ Larguer <kbd>L</kbd></button>
@@ -267,6 +279,29 @@
 		flex-direction: column;
 		align-items: flex-start;
 		gap: 8px;
+	}
+	.bag {
+		pointer-events: auto;
+		font-weight: 700;
+	}
+	.bag.full {
+		background: #e0603e;
+		color: #fff;
+		animation: pulse 1.2s ease-in-out infinite;
+	}
+	@keyframes pulse {
+		50% {
+			transform: scale(1.06);
+		}
+	}
+	.fish-button.full {
+		filter: grayscale(0.7);
+		opacity: 0.8;
+	}
+	.blocked button {
+		pointer-events: auto;
+		margin-left: 8px;
+		font-size: 0.85rem;
 	}
 	.money {
 		font-size: 1.5rem;

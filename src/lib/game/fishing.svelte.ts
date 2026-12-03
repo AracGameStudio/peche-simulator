@@ -1,4 +1,4 @@
-import { recordCatch } from './progression';
+import { inventoryFull, recordCatch } from './progression';
 import { fish, type Catch } from './dice';
 import { JUMP_TIME, isBusy, randomWait, resultDuration, secondsSinceReveal, timelineAt, type FishingTimeline } from './fishing';
 import { playCatchJingle, playRecord, playRunicJingle, playSplash, unlockAudio } from './audio';
@@ -14,6 +14,8 @@ export class Fishing {
 	isNew = $state(false);
 	/** Records personnels battus par la dernière prise. */
 	records = $state<RecordKind[]>([]);
+	/** Moment (performance.now) du dernier lancer refusé faute de place : le HUD le signale. */
+	blockedAt = $state(0);
 	#elapsed = 0;
 	#wait = 0;
 	#game: Game | null = null;
@@ -39,6 +41,11 @@ export class Fishing {
 	 */
 	start(game: Game): boolean {
 		if (this.busy) return false;
+		// Plus de place dans l'inventaire : il faut vendre avant de pêcher.
+		if (inventoryFull(game.data)) {
+			this.blockedAt = performance.now();
+			return false;
+		}
 		unlockAudio(); // on est dans un clic ou une touche : le navigateur autorise le son
 		const result = fish(game.data, game.data.zone, Math.random, { forceRunic: labo.forceRunic });
 		this.#game = game;

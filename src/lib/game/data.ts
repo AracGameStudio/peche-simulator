@@ -104,6 +104,15 @@ export const WORLD_SCALE = 0.5;
 /** Distance (unités) à laquelle on peut entrer dans un port. */
 
 /**
+ * Inventaire : chaque poisson pêché prend une place. Inventaire plein = on ne
+ * peut plus pêcher avant d'avoir vendu.
+ */
+export const INVENTORY = {
+	/** Nombre de places au départ. */
+	capacity: 20
+};
+
+/**
  * Amarrage aux pontons. On s'amarre quand le bateau est assez près de sa place
  * le long du ponton ; il y glisse doucement, puis une corde est lancée et
  * attachée à la bitte. On ne peut utiliser le port qu'amarré.

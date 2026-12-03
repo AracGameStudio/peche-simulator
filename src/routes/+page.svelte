@@ -6,6 +6,7 @@
 	import MainMenu from '$lib/components/MainMenu.svelte';
 	import FishBook from '$lib/components/FishBook.svelte';
 	import PortMenu from '$lib/components/PortMenu.svelte';
+	import InventoryPanel from '$lib/components/InventoryPanel.svelte';
 	import { setAmbienceZone, startAmbience } from '$lib/game/audio';
 	import { Game } from '$lib/game/game.svelte';
 	import { Keyboard } from '$lib/game/input.svelte';
@@ -20,8 +21,9 @@
 	const playing = $derived(screen === 'game');
 	let bookOpen = $state(false);
 	let portOpen = $state(false);
+	let inventoryOpen = $state(false);
 	/** On pilote seulement quand aucun menu n'est ouvert. */
-	const sailing = $derived(playing && !bookOpen && !portOpen);
+	const sailing = $derived(playing && !bookOpen && !portOpen && !inventoryOpen);
 
 	function play() {
 		screen = 'game';
@@ -64,6 +66,14 @@
 		}
 	}
 
+	/** Touche I / bouton 🎒 : l'inventaire s'ouvre partout (le bateau s'arrête). */
+	function openInventory() {
+		if (!playing) return;
+		game.stop();
+		keyboard.reset();
+		inventoryOpen = true;
+	}
+
 	/** Touche L : larguer les amarres. */
 	function unmoor() {
 		if (!sailing || fishing.busy) return;
@@ -81,7 +91,11 @@
 	});
 
 	function onkeydown(e: KeyboardEvent) {
-		if (!playing || bookOpen || portOpen) return;
+		if (!playing || bookOpen || portOpen || inventoryOpen) return;
+		if (e.code === 'KeyI' && !e.repeat) {
+			openInventory();
+			return;
+		}
 		if (e.code === 'KeyC') {
 			bookOpen = true;
 			keyboard.reset();
@@ -131,7 +145,10 @@
 		<Scene {game} {keyboard} {fishing} {sailing} />
 	</Canvas>
 	{#if playing}
-		<Hud {game} {fishing} onfish={fish} onport={openPort} onunmoor={unmoor} onmenu={() => (screen = 'menu')} onbook={() => ((bookOpen = true), keyboard.reset())} />
+		<Hud {game} {fishing} onfish={fish} onport={openPort} onunmoor={unmoor} onmenu={() => (screen = 'menu')} onbook={() => ((bookOpen = true), keyboard.reset())} oninventory={openInventory} />
+		{#if inventoryOpen}
+			<InventoryPanel {game} onclose={() => (inventoryOpen = false)} />
+		{/if}
 		{#if bookOpen}
 			<FishBook {game} onclose={() => (bookOpen = false)} />
 		{/if}

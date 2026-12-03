@@ -94,7 +94,12 @@ describe('parseSave', () => {
 			...newGame(),
 			money: 42,
 			dice: [8, 6, 4],
-			rod: 2,
+			spareDice: [10],
+			rod: 1,
+			bestRod: 3,
+			bait: 0,
+			bestBait: 2,
+			wardrobe: { owned: newGame().wardrobe.owned, worn: { head: 'bonnet', body: 'mariniere', neck: null } },
 			journal: { 'riviere:truite-fario': 3 }
 		};
 		const restored = parseSave(serializeSave(data, 1000));
@@ -148,5 +153,27 @@ describe('storage helpers', () => {
 		} as unknown as Storage;
 		expect(loadFromStorage(broken)).toEqual(newGame());
 		expect(writeToStorage(newGame(), broken)).toBe(false);
+	});
+
+	it('gives old saves the equipment they held, an empty bag and the default outfit', () => {
+		const old = JSON.stringify({ version: 3, money: 5, player: { x: 0, z: 0 }, dice: [8, 6], rod: 3, bait: 2, boat: 0, zone: 'riviere' });
+		const save = parseSave(old);
+		expect(save.bestRod).toBe(3);
+		expect(save.bestBait).toBe(2);
+		expect(save.spareDice).toEqual([]);
+		expect(save.wardrobe.worn).toEqual({ head: 'chapeau-marin', body: 'cire', neck: null });
+	});
+
+	it('never keeps more than six dice in all, nor unknown clothes', () => {
+		const raw = JSON.stringify({
+			...newGame(),
+			dice: [6, 6, 6, 6, 6],
+			spareDice: [4, 4, 4, 7],
+			wardrobe: { owned: ['bonnet', 'cape-inconnue'], worn: { head: 'cape-inconnue', body: 'bonnet', neck: 'echarpe' } }
+		});
+		const save = parseSave(raw);
+		expect(save.dice.length + save.spareDice.length).toBe(6);
+		expect(save.wardrobe.owned).not.toContain('cape-inconnue');
+		expect(save.wardrobe.worn).toEqual({ head: 'chapeau-marin', body: 'cire', neck: 'echarpe' });
 	});
 });
