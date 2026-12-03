@@ -120,6 +120,7 @@ Note : la demande initiale disait « péniche sur l'océan ». Une péniche est 
 ## Direction artistique et ambiance
 
 - Héros : un **pingouin en ciré jaune** de marin.
+- **Gros yeux ronds « un peu bêbêtes »** (`components/CuteEye.svelte` : blanc ovale, grand iris bleu nuit, pupille, gros reflet, clignement) pour le pingouin, les manchots, les mouettes, les martins-pêcheurs, les lézards et les dauphins. Version `simple` (3 objets au lieu de 6) pour les petites bêtes vues de loin.
 - Ambiance **cosy et douce**, formes arrondies, couleurs chaudes.
 - Au moment de la prise : le poisson saute hors de l'eau, le pingouin lève les ailerons et le poisson 3D tourne sur lui-même au-dessus de lui (plus lentement pour les raretés élevées), flotte, puis rapetisse et disparaît. Une bulle donne le nom, la rareté, le sexe, la taille et le poids, avec une petite fanfare originale. Durées et réglages : `CATCH_ANIMATION` dans `data.ts` (entrée 0,9 s, présentation 6 s) ; la présentation ne bloque pas les contrôles.
 - Ombres : la zone d'ombre du soleil suit ce que voit la caméra (`components/shadowFit.ts`, testé), quelle que soit la hauteur de la caméra du bateau.
