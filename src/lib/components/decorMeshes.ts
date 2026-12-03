@@ -116,7 +116,25 @@ function parts(d: Decor): Part[] {
 				...[0, 1, 2, 3, 4].map((i) => ({ shape: 'box' as const, matrix: at([0.32, 1.8, 0], [1.3, 0.04, 0.3], [0, (i / 5) * Math.PI * 2, 0.5]), color: '#3e9a3a' }))
 			];
 		case 'reed':
-			return [-0.12, 0, 0.12].map((dx, i) => ({ shape: 'stem4' as const, matrix: at([dx, 0.25, i * 0.05], [0.03, 0.7, 0.03], [0, 0, dx * 1.5]), color: '#6b8e23' }));
+			// Touffe de roseaux : sept tiges de hauteurs variées et trois massettes brunes,
+			// assez fournie pour se voir d'en haut.
+			return [
+				...[0, 1, 2, 3, 4, 5, 6].map((i) => {
+					const a = i * 2.4 + v;
+					const r = i === 0 ? 0 : 0.12 + (i % 3) * 0.06;
+					const h = 0.55 + ((i * 7) % 5) * 0.06;
+					return {
+						shape: 'stem4' as const,
+						matrix: at([Math.cos(a) * r, h / 2 - 0.05, Math.sin(a) * r], [0.035, h, 0.035], [Math.sin(a) * 0.18, 0, Math.cos(a) * 0.18]),
+						color: i % 2 ? '#6b8e23' : '#7f9f32'
+					};
+				}),
+				...[0, 1, 2].map((i) => ({
+					shape: 'ico' as const,
+					matrix: at([Math.cos(i * 2.1 + v) * 0.1, 0.72 + i * 0.04, Math.sin(i * 2.1 + v) * 0.1], [0.045, 0.11, 0.045]),
+					color: '#7a5030'
+				}))
+			];
 		case 'house':
 			return [
 				{ shape: 'box', matrix: at([0, 0.8, 0], [3, 1.6, 2.4]), color: HOUSE_COLORS[v] },

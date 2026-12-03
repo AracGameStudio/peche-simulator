@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { T, useTask, useThrelte } from '@threlte/core';
 	import { Color, Fog, type DirectionalLight, type PerspectiveCamera } from 'three';
+	import { shadowBounds } from './shadowFit';
 	import Player from './Player.svelte';
 	import DiceOverHead from './DiceOverHead.svelte';
 	import CatchFx from './CatchFx.svelte';
@@ -62,17 +63,33 @@
 			sun.position.set(x + 10, 20, z + 8);
 			sun.target.position.set(x, 0, z);
 			sun.target.updateMatrixWorld();
+			if (camera) fitShadow(sun, camera);
 		}
 	});
 
-	// Ombres un peu plus larges que le plus grand bateau.
+	/**
+	 * Ombres : elles couvrent exactement ce que voit la caméra (shadowFit.ts).
+	 * Plus la caméra monte (cargo, chalutier, brise-glace), plus la zone grandit :
+	 * on ne voit plus jamais sa limite. Le cadrage ne dépend que de la caméra de la
+	 * zone et de la taille de l'écran : il ne change pas quand le bateau avance.
+	 */
+	let shadowBox = '';
+	function fitShadow(light: DirectionalLight, view: PerspectiveCamera) {
+		const shadowCamera = light.shadow.camera;
+		shadowCamera.position.copy(light.position);
+		shadowCamera.lookAt(light.target.position);
+		const box = shadowBounds(view, shadowCamera);
+		const key = box.join(',');
+		if (key === shadowBox) return;
+		shadowBox = key;
+		[shadowCamera.left, shadowCamera.right, shadowCamera.bottom, shadowCamera.top] = box;
+		shadowCamera.updateProjectionMatrix();
+	}
+
+	// Carte d'ombre plus fine : la zone couverte est plus grande qu'avant.
 	$effect(() => {
 		if (!sun) return;
-		const shadow = sun.shadow.camera;
-		shadow.left = shadow.bottom = -14;
-		shadow.right = shadow.top = 14;
-		shadow.updateProjectionMatrix();
-		sun.shadow.mapSize.set(1024, 1024);
+		sun.shadow.mapSize.set(2048, 2048);
 	});
 
 	// Le bateau tangue doucement, d'autant moins qu'il est gros.

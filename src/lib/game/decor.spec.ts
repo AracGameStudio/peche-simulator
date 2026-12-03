@@ -7,6 +7,7 @@ import {
 	chunkDecor,
 	chunksAround,
 	decorHeight,
+	densityAt,
 	maxHeightAt,
 	nearestWater,
 	shorePalette,
@@ -120,5 +121,23 @@ describe('végétation des rives', () => {
 		expect(nearestWater({ x: 80, z: 65 }, 14)?.zone).toBe('riviere');
 		expect(zonesAt({ x: 80, z: 59 })).toContain('riviere');
 		expect(nearestWater({ x: 80, z: 59 }, 14)?.distance).toBe(0);
+	});
+});
+
+describe('densité près du bord', () => {
+	it('la densité baisse en s\'éloignant de l\'eau', () => {
+		expect(densityAt(1)).toBe(1);
+		expect(densityAt(6)).toBeLessThan(1);
+		expect(densityAt(10)).toBeLessThan(densityAt(6));
+		expect(densityAt(40)).toBe(VEGETATION.falloff.at(-1)![1]);
+	});
+
+	it('la plupart des plantes des rives sont serrées au bord de l\'eau', () => {
+		const shore = buildDecor()
+			.filter((d) => VEGETATION_KINDS.includes(d.kind))
+			.map((d) => nearestWater(d, VEGETATION.shore))
+			.filter((w) => w !== null);
+		const close = shore.filter((w) => w!.distance < 6).length;
+		expect(close / shore.length).toBeGreaterThan(0.7);
 	});
 });

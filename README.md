@@ -59,6 +59,10 @@ Chaque zone a ses plantes, des deux côtés de l'eau (`src/lib/game/decor.ts`, r
 
 **La caméra voit toujours le bateau.** Elle est au sud du bateau et regarde vers le nord. Une berge qui a de l'eau juste au nord (à moins du recul de la caméra de la zone + 3 unités) est donc entre la caméra et le bateau : on n'y met que des plantes basses (1,2 unité au plus : buissons, fleurs, herbes, glace). Les grands arbres vont sur les autres berges.
 
+Les plantes se **serrent au bord de l'eau**. La densité est maximale jusqu'à 5 unités de l'eau, puis baisse vite au-delà (`VEGETATION.falloff`) : les rives sont fournies et la terre derrière reste aérée.
+
+**Ombres** : la zone où le soleil projette des ombres est recadrée à chaque image sur ce que voit la caméra (`src/lib/components/shadowFit.ts`). Avec les grands bateaux, dont la caméra est plus haute, on ne voit plus la limite des ombres.
+
 Le décor immobile est fusionné par carré de 20 unités : un seul maillage par carré, avec les couleurs portées par les sommets et une seule matière (`src/lib/components/decorMeshes.ts`). Seuls les carrés proches du bateau sont construits, et ceux qui s'éloignent sont libérés. La végétation ne change rien aux collisions : le bateau ne bute que sur la terre de la carte.
 
 ## Affichage des poissons
