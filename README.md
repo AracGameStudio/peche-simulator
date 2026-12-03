@@ -34,6 +34,14 @@ Puis ouvrir http://localhost:5173. On pilote son bateau avec ZQSD, WASD ou les f
 
 Tous les chiffres sont dans `src/lib/game/data.ts`. La page `/labo` (qui sert aussi de boutique pour l'instant) partage la sauvegarde du jeu et permet de jouer la boucle sans 3D, de voir les chances par zone et de lancer un joueur automatique pour mesurer le rythme.
 
+## Inventaire
+
+- Bouton 🎒 (en haut à gauche, avec le nombre de places prises) ou touche `I`. Il s'ouvre partout, amarré ou non.
+- **Poissons** : 20 places (`INVENTORY.capacity` dans `data.ts`), un poisson par place, runique ou non. **Inventaire plein = on ne peut plus pêcher** : un message le dit et le bouton 🎒 clignote en rouge. On vend un poisson, toute une espèce ou tout l'inventaire. La vente passe par `canSell` (`progression.ts`) : c'est le seul endroit à changer pour réserver la vente à un port plus tard.
+- **Équipement** : toutes les cannes et tous les appâts achetés restent dans l'inventaire (`bestRod`, `bestBait`) ; on choisit celui qu'on a en main. Déséquiper reprend la canne en bambou ou le pain. Les dés peuvent être rangés dans le sac (`spareDice`) ou ressortis ; il en faut au moins un, et 6 au plus en tout. La boutique propose toujours la canne et l'appât suivant le meilleur possédé, et compte les dés du sac.
+- **Habits** du pingouin (`wardrobe.ts`, dessinés dans `Penguin.svelte`) : tête (chapeau de marin, bonnet, casquette, chapeau de paille), corps (ciré jaune, marinière, gilet de sauvetage, pull), cou (écharpe, nœud papillon), et « Rien » partout. Aperçu 3D qui tourne. Purement décoratifs, tous offerts pour l'instant (pas encore de boutique d'habits).
+- Les vieilles sauvegardes gardent leur équipement en main comme meilleur possédé, un sac vide et la tenue jaune d'origine.
+
 ## Carnet des poissons
 
 - Bouton 📖 ou touche `C` en jeu : les 160 poissons, rangés par zone (silhouette tant qu'ils ne sont pas pêchés), avec pour chacun la taille et le poids de référence, le nombre de prises, mâles et femelles, les records et les 10 dernières prises.

@@ -6,7 +6,7 @@
 	import { onMount } from 'svelte';
 	import { RARITIES, RARITY_INFO, ZONES, OPEN_ZONE_IDS, RODS, BAITS, BOATS, type ZoneId } from '$lib/game/data';
 	import { rarityOdds, type Catch } from '$lib/game/dice';
-	import { buy, canEnter, castLine, inventoryValue, sellAll, teleport, upgradeOffers, type UpgradeId } from '$lib/game/progression';
+	import { buy, canEnter, castLine, inventoryCapacity, inventoryCount, inventoryValue, sellAll, teleport, upgradeOffers, type UpgradeId } from '$lib/game/progression';
 	import { labo } from '$lib/game/labo.svelte';
 	import { simulate, type Milestone } from '$lib/game/simulate';
 	import { Game } from '$lib/game/game.svelte';
@@ -17,6 +17,8 @@
 	const store = new Game();
 	const game = $derived(store.data);
 	let last = $state<Catch | null>(null);
+	/** Le dernier lancer a été refusé : inventaire plein. */
+	let full = $state(false);
 	let casts = $state(0);
 	let autoSell = $state(true);
 	let milestones = $state<Milestone[]>([]);
@@ -46,7 +48,12 @@
 
 	function cast() {
 		act(() => {
-			last = castLine(game, Math.random, { forceRunic: labo.forceRunic });
+			// Vente auto : on vend avant, pour ne jamais buter sur un inventaire plein.
+			if (autoSell) sellAll(game);
+			const result = castLine(game, Math.random, { forceRunic: labo.forceRunic });
+			full = !result;
+			if (!result) return;
+			last = result;
 			casts++;
 			if (autoSell) sellAll(game);
 		});
@@ -103,6 +110,8 @@
 		</div>
 
 		<button class="cast" onclick={cast}>🎣 Pêcher</button>
+		<div class="row">🎒 Inventaire : {inventoryCount(game)} / {inventoryCapacity()}</div>
+		{#if full}<p class="warn">🎒 Inventaire plein : vends tes poissons pour pêcher à nouveau.</p>{/if}
 
 		{#if last}
 			<div class="result" style:--rarity={RARITY_INFO[last.rarity].color}>
@@ -143,7 +152,7 @@
 				<input type="checkbox" bind:checked={labo.revealBook} /> Tout voir dans le carnet
 			</label>
 			{#if !autoSell}
-				<button onclick={() => act(() => sellAll(game))} disabled={pending === 0}>Vendre ({money(pending)} 🪙)</button>
+				<button onclick={() => act(() => { sellAll(game); full = false; })} disabled={pending === 0}>Vendre ({money(pending)} 🪙)</button>
 			{/if}
 		</div>
 	</section>
@@ -442,5 +451,9 @@
 		color: var(--muted);
 		display: inline-block;
 		width: 90px;
+	}
+	.warn {
+		color: #b5462b;
+		font-weight: 600;
 	}
 </style>

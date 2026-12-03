@@ -43,8 +43,9 @@ Avant chaque PR : `npm run check` et `npm test` doivent passer.
   - `species.ts` : les 160 poissons (20 par zone), avec leur forme, leurs couleurs et leur motif.
   - `fishModel.ts` : paramètres des modèles 3D des poissons (9 archétypes de corps, proportions, nageoires, couleurs) et taille affichée selon la longueur mesurée. Les maillages sont construits dans `src/lib/components/fish/` (géométries en cache, libérées quand plus rien ne les affiche).
   - `measures.ts` : taille et poids de référence, tirage du sexe/taille/poids, records.
-  - `progression.ts` : enregistrer une prise, vendre, acheter, voyager.
-  - `save.ts` : sauvegarde localStorage (version 3 : position du bateau sur la carte) avec migration des anciennes sauvegardes (v1 et v2 : bateau remis au port de sa zone).
+  - `progression.ts` : enregistrer une prise, vendre (`sellFish`, `sellAll`, derrière `canSell`), places de l'inventaire (`inventoryFull`), acheter, voyager.
+  - `equipment.ts` : équiper / déséquiper cannes, appâts et dés. `wardrobe.ts` : habits du pingouin (emplacements tête, corps, cou).
+  - `save.ts` : sauvegarde localStorage (version 3 : position du bateau sur la carte) avec migration des anciennes sauvegardes (v1 et v2 : bateau remis au port de sa zone). Champs de l'inventaire : `bestRod`, `bestBait`, `spareDice`, `wardrobe` (absents des vieilles sauvegardes = équipement en main, sac vide, tenue jaune).
   - `fishing.ts` + `fishing.svelte.ts` : déroulé d'une pêche (lancer, attente, ferrage, résultat).
   - `map.ts` : **la carte du monde ouvert** (formes d'eau de chaque zone, terres, ports). `docs/carte-monde.png` en est l'image (générée depuis ce fichier) ; `docs/carte-monde-v1.png` est le dessin d'origine. `zonesAt(x, z)` dit dans quelle(s) zone(s) on est.
   - `navigation.ts` : pilotage du bateau (accélération, virage, collisions avec la terre **et les pontons**, blocage à l'entrée d'une zone fermée, changement de zone). `hull.ts` : rectangle de la coque et test de chevauchement de rectangles.
@@ -58,7 +59,7 @@ Avant chaque PR : `npm run check` et `npm test` doivent passer.
   - `audio.ts` : tous les sons synthétisés en Web Audio (aucun fichier audio).
   - `gear.ts` : apparence de l'équipement (couleur de canne, appât, dés).
   - `simulate.ts` : joueur automatique pour mesurer le rythme de progression.
-- `src/lib/components/` : scène 3D Threlte et interface (`fish/` modèles 3D des poissons, vignettes du carnet et visionneuse, `World.svelte` terrain et décor, `Port.svelte`, `PortMenu.svelte`, `Hud.svelte`, `MainMenu.svelte`, `FishBook.svelte`, `Player.svelte`, `Water.svelte`...).
+- `src/lib/components/` : scène 3D Threlte et interface (`fish/` modèles 3D des poissons, vignettes du carnet et visionneuse, `World.svelte` terrain et décor, `Port.svelte`, `PortMenu.svelte`, `Hud.svelte`, `MainMenu.svelte`, `FishBook.svelte`, `InventoryPanel.svelte`, `Player.svelte` (le pêcheur, qui dessine `Penguin.svelte` : le pingouin et ses habits, aussi utilisé par l'aperçu de l'inventaire), `Water.svelte`...).
 - `src/routes/+page.svelte` : le jeu. `src/routes/labo/` : page « Labo » sans 3D qui partage la sauvegarde et **sert de boutique** pour l'instant.
 
 Conventions : la logique va dans `src/lib/game/` avec des tests, l'affichage dans les composants. Les fonctions aléatoires prennent un `rng` en paramètre pour être testables. Les touches clavier utilisent `e.code` (marche en AZERTY et QWERTY).
@@ -107,6 +108,14 @@ Une zone posée sur la carte sans ses poissons peut être marquée `comingSoon` 
 
 Note : la demande initiale disait « péniche sur l'océan ». Une péniche est un bateau fluvial, donc elle a été placée sur le fleuve, et le propriétaire en a été informé.
 
+## Inventaire
+
+- Bouton 🎒 ou touche I, partout. Trois onglets : Poissons, Équipement, Habits.
+- **Places** : `INVENTORY.capacity` (20) dans `data.ts`, un poisson = une place (runiques compris). **Inventaire plein : on ne peut plus pêcher** (`castLine` renvoie null, `Fishing.start` refuse, le HUD le signale).
+- **Vente** depuis l'inventaire pour l'instant (un, une espèce, tout). Le propriétaire veut la changer plus tard : toute la vente passe par `canSell` dans `progression.ts` (par exemple pour la réserver à un service du port).
+- **Équipement** : on garde toutes les cannes et tous les appâts achetés (le meilleur possédé suffit : on possède ceux d'avant), on choisit celui en main ; déséquiper = bambou / pain. Les dés se rangent dans le sac (`spareDice`) : au moins 1 lancé, 6 en tout au maximum. Un achat s'équipe tout de suite.
+- **Habits** : purement décoratifs, tous offerts au départ pour l'instant (`STARTER_CLOTHES`). Un nouvel habit = une entrée dans `CLOTHES` (`wardrobe.ts`) + son dessin dans `Penguin.svelte`.
+
 ## Poissons et carnet
 
 - 160 espèces (20 par zone : 6 communs, 5 peu communs, 4 rares, 3 épiques, 2 légendaires). Dans une rareté, les premiers sortent plus souvent et valent moins.
@@ -119,7 +128,7 @@ Note : la demande initiale disait « péniche sur l'océan ». Une péniche est 
 
 ## Direction artistique et ambiance
 
-- Héros : un **pingouin en ciré jaune** de marin.
+- Héros : un **pingouin en ciré jaune** de marin (tenue de départ ; d'autres habits se mettent depuis l'inventaire).
 - **Gros yeux ronds « un peu bêbêtes »** (`components/CuteEye.svelte` : blanc ovale, grand iris bleu nuit, pupille, gros reflet, clignement) pour le pingouin, les manchots, les mouettes, les martins-pêcheurs, les lézards et les dauphins. Version `simple` (3 objets au lieu de 6) pour les petites bêtes vues de loin.
 - Ambiance **cosy et douce**, formes arrondies, couleurs chaudes.
 - Au moment de la prise : le poisson saute hors de l'eau, le pingouin lève les ailerons et le poisson 3D tourne sur lui-même au-dessus de lui (plus lentement pour les raretés élevées), flotte, puis rapetisse et disparaît. Une bulle donne le nom, la rareté, le sexe, la taille et le poids, avec une petite fanfare originale. Durées et réglages : `CATCH_ANIMATION` dans `data.ts` (entrée 0,9 s, présentation 6 s) ; la présentation ne bloque pas les contrôles.
@@ -134,11 +143,11 @@ Note : la demande initiale disait « péniche sur l'océan ». Une péniche est 
 - Naviguer : ZQSD, WASD ou flèches (le haut de l'écran est le nord de la carte).
 - Pêcher : bouton « Pêcher », E ou Espace (le bateau s'arrête et le pingouin lance sa ligne depuis le bastingage).
 - S'amarrer / ouvrir le port : bouton ⚓ ou P. Larguer les amarres : bouton ⛵ ou L.
-- Carnet : 📖 ou C. Menu : Échap ou ☰.
+- Inventaire : 🎒 ou I. Carnet : 📖 ou C. Menu : Échap ou ☰.
 
 ## État actuel et suite
 
-Fait (PR #1 à #18) : socle, moteur de dés, pêche animée, une carte par zone, 100 poissons, pingouin, ambiance et musique, menu, équipement visible, carnet des poissons, guide débutant. Puis : **monde ouvert** (une seule carte, navigation, bateau qui se transforme, ports et téléportation), **ouverture du marécage, des tropiques et du pôle** (60 poissons, décor, équilibrage), et **nouveau tracé** : lac au nord comme source du fleuve, rivière à l'ouest seulement, ville de départ tout à l'ouest. Puis sillage, mouettes, rebond du bateau, **poissons runiques**, **végétation des rives**, **monde vivant** (animaux et effets d'ambiance), gros yeux, et **pontons et amarrage**.
+Fait (PR #1 à #18) : socle, moteur de dés, pêche animée, une carte par zone, 100 poissons, pingouin, ambiance et musique, menu, équipement visible, carnet des poissons, guide débutant. Puis : **monde ouvert** (une seule carte, navigation, bateau qui se transforme, ports et téléportation), **ouverture du marécage, des tropiques et du pôle** (60 poissons, décor, équilibrage), et **nouveau tracé** : lac au nord comme source du fleuve, rivière à l'ouest seulement, ville de départ tout à l'ouest. Puis sillage, mouettes, rebond du bateau, **poissons runiques**, **végétation des rives**, **monde vivant** (animaux et effets d'ambiance), gros yeux, **pontons et amarrage**, et **inventaire** (places limitées, vente, équipement, habits du pingouin).
 
 **Prochaines étapes :**
 1. La boutique dans le menu des ports (aujourd'hui on achète dans la page `/labo`).

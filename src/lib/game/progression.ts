@@ -2,6 +2,7 @@ import {
 	BAITS,
 	BOATS,
 	DIE_FACES,
+	INVENTORY,
 	MAX_DICE,
 	RODS,
 	ZONES,
@@ -17,6 +18,7 @@ import { LOG_LIMIT, recordsBroken, updateStats, type RecordKind } from './measur
 import type { SaveData } from './save';
 import { fishingSpot } from './world';
 import { shipAtPort } from './navigation';
+import { ownedDice } from './equipment';
 
 /**
  * Actions du joueur sur la partie. Toutes modifient `state` en place et
@@ -68,7 +70,9 @@ export function recordCatch(state: SaveData, result: Catch, now = Date.now()): C
 	return { isNew: state.journal[id] === 1, records };
 }
 
-export function castLine(state: SaveData, rng: Rng = Math.random, options: FishOptions = {}): Catch {
+/** Pêche et range la prise ; null si l'inventaire est plein. */
+export function castLine(state: SaveData, rng: Rng = Math.random, options: FishOptions = {}): Catch | null {
+	if (inventoryFull(state)) return null;
 	const result = fish(state, state.zone, rng, options);
 	recordCatch(state, result);
 	return result;
@@ -92,8 +96,40 @@ export function inventoryCount(state: Pick<SaveData, 'inventory' | 'runicInvento
 	return sum(state.inventory) + sum(state.runicInventory);
 }
 
+/** Nombre de places de l'inventaire (un poisson = une place, runique ou non). */
+export function inventoryCapacity(_state?: SaveData): number {
+	return INVENTORY.capacity;
+}
+
+/** Plus de place : on ne peut plus pêcher avant d'avoir vendu. */
+export function inventoryFull(state: Pick<SaveData, 'inventory' | 'runicInventory'>): boolean {
+	return inventoryCount(state) >= inventoryCapacity();
+}
+
+/**
+ * Peut-on vendre ici ? Pour l'instant, on vend depuis l'inventaire n'importe où.
+ * C'est le seul endroit à changer pour réserver la vente à un service du port.
+ */
+export function canSell(_state: SaveData): boolean {
+	return true;
+}
+
+/** Vend `count` poissons d'une espèce (runiques ou non) et renvoie l'argent gagné. */
+export function sellFish(state: SaveData, id: string, runic: boolean, count = 1): number {
+	if (!canSell(state)) return 0;
+	const stock = runic ? state.runicInventory : state.inventory;
+	const n = Math.min(Math.max(0, Math.floor(count)), stock[id] ?? 0);
+	if (n === 0) return 0;
+	const earned = fishValue(SPECIES_BY_ID[id]?.value ?? 0, runic) * n;
+	if (stock[id] === n) delete stock[id];
+	else stock[id] -= n;
+	state.money += earned;
+	return earned;
+}
+
 /** Vend tout l'inventaire (runiques compris) et renvoie l'argent gagné. */
 export function sellAll(state: SaveData): number {
+	if (!canSell(state)) return 0;
 	const earned = inventoryValue(state.inventory, state.runicInventory);
 	state.money += earned;
 	state.inventory = {};
@@ -130,15 +166,25 @@ function dieToUpgrade(dice: number[]): number {
 	return index;
 }
 
+/** Dé à améliorer : le plus petit de ceux qu'on lance, sinon le plus petit du sac. */
+function dieTarget(state: SaveData): { list: 'dice' | 'spareDice'; index: number } | null {
+	for (const list of ['dice', 'spareDice'] as const) {
+		const index = dieToUpgrade(state[list]);
+		if (index !== -1) return { list, index };
+	}
+	return null;
+}
+
 export function upgradeOffers(state: SaveData): UpgradeOffer[] {
-	const rod = nextTier(RODS, state.rod);
-	const bait = nextTier(BAITS, state.bait);
+	const rod = nextTier(RODS, state.bestRod);
+	const bait = nextTier(BAITS, state.bestBait);
 	const boat = nextTier(BOATS, state.boat);
 	const unlocked = boat
 		? zonesUnlockedBy(state.boat + 1).map((z) => ZONES[z].label + (ZONES[z].comingSoon ? ' (bientôt)' : ''))
 		: [];
-	const die = dieToUpgrade(state.dice);
-	const dieFaces = die === -1 ? null : state.dice[die];
+	const target = dieTarget(state);
+	const die = target ? target.index : -1;
+	const dieFaces = target ? state[target.list][target.index] : null;
 	const nextFaces = dieFaces === null ? null : DIE_FACES[DIE_FACES.indexOf(dieFaces as never) + 1];
 
 	return [
@@ -146,13 +192,13 @@ export function upgradeOffers(state: SaveData): UpgradeOffer[] {
 			id: 'upgradeDie',
 			label: dieFaces ? `Améliorer un dé (d${dieFaces} → d${nextFaces})` : 'Améliorer un dé',
 			description: 'Le plus petit dé gagne des faces.',
-			cost: die === -1 ? null : upgradeDieCost(faceSteps(state.dice))
+			cost: die === -1 ? null : upgradeDieCost(faceSteps(ownedDice(state)))
 		},
 		{
 			id: 'addDie',
 			label: 'Ajouter un dé (d4)',
 			description: `Un dé de plus à chaque lancer (max ${MAX_DICE}).`,
-			cost: state.dice.length >= MAX_DICE ? null : addDieCost(state.dice.length)
+			cost: ownedDice(state).length >= MAX_DICE ? null : addDieCost(ownedDice(state).length)
 		},
 		{
 			id: 'rod',
@@ -181,11 +227,12 @@ export function buy(state: SaveData, id: UpgradeId): boolean {
 	if (!offer || offer.cost === null || state.money < offer.cost) return false;
 	state.money -= offer.cost;
 	switch (id) {
+		// Une canne ou un appât neuf s'équipe tout de suite (on peut changer depuis l'inventaire).
 		case 'rod':
-			state.rod++;
+			state.rod = ++state.bestRod;
 			break;
 		case 'bait':
-			state.bait++;
+			state.bait = ++state.bestBait;
 			break;
 		case 'boat':
 			// On reste où l'on est : la nouvelle zone s'atteint en naviguant ou depuis un port.
@@ -195,8 +242,8 @@ export function buy(state: SaveData, id: UpgradeId): boolean {
 			state.dice.push(DIE_FACES[0]);
 			break;
 		case 'upgradeDie': {
-			const index = dieToUpgrade(state.dice);
-			state.dice[index] = DIE_FACES[DIE_FACES.indexOf(state.dice[index] as never) + 1];
+			const { list, index } = dieTarget(state)!;
+			state[list][index] = DIE_FACES[DIE_FACES.indexOf(state[list][index] as never) + 1];
 			break;
 		}
 	}

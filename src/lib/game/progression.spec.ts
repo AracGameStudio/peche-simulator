@@ -9,7 +9,7 @@ import { shipAtPort } from './navigation';
 describe('castLine and selling', () => {
 	it('adds the catch to the inventory and journal, then sells it', () => {
 		const state = newGame();
-		const result = castLine(state, () => 0.99);
+		const result = castLine(state, () => 0.99)!;
 		expect(state.inventory[result.fishId]).toBe(1);
 		expect(state.journal[result.fishId]).toBe(1);
 		expect(inventoryValue(state.inventory)).toBe(result.value);
