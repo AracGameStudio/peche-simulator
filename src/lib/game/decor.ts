@@ -1,3 +1,6 @@
+import { inVillageArea, PLAZA } from './village';
+
+const PLAZA_Z = PLAZA.z;
 import { WORLD_SCALE, ZONE_IDS, type ZoneId } from './data';
 import { MAPS } from './world';
 import {
@@ -393,7 +396,8 @@ export function buildDecor(): Decor[] {
 	// Phare au port de la mer, montagnes entre la ville et le lac, au sud-ouest et à l'est.
 	add('lighthouse', px(208, 222));
 	const MOUNTAINS: [number, number, number][] = [
-		[235, 28, 20],
+		// Poussée à l'est pour laisser la place à la ville des castors.
+		[292, 18, 20],
 		[28, 190, 20],
 		[560, 40, 20],
 		[650, 95, 24],
@@ -424,6 +428,8 @@ export function buildDecor(): Decor[] {
 			const roll = rand();
 			const variant = rand();
 			if (!inBounds(q) || isWater(q) || nearDock(q) || nearMountain(q)) continue;
+			// La ville des castors et son chemin ont leur propre décor (Village.svelte).
+			if (inVillageArea(q)) continue;
 			if (REEF.some((r) => contains(r, q)) || ICEBERGS.some((r) => contains(r, q))) continue;
 
 			if (inTown(q)) {
@@ -441,7 +447,8 @@ export function buildDecor(): Decor[] {
 				// Loin de l'eau : prairie clairsemée (la forêt de l'est est placée plus bas).
 				const east = q.x >= EAST_LANDS.min.x && q.z <= EAST_LANDS.max.z;
 				if (!east && roll < VEGETATION.meadow.chance && !contains(ICE, q) && !contains(ISLAND, q)) {
-					const limit = maxHeightAt(q);
+					// Autour de la ville des castors, rien de haut qui cache la place à la caméra.
+					const limit = inVillageArea(q, 9) ? VEGETATION.lowMax : maxHeightAt(q);
 					let kind = pick(VEGETATION.meadow.kinds, rand)!;
 					if ((DECOR_HEIGHT[kind] ?? 0) > limit) kind = 'bush';
 					add(kind, q, plantScale(kind, rand, limit), Math.floor(variant * 4));
@@ -450,7 +457,7 @@ export function buildDecor(): Decor[] {
 			}
 			if (water.distance < VEGETATION.minWater) continue;
 			const palette: ShorePalette = VEGETATION.palettes[shorePalette(q, water.zone)];
-			const limit = maxHeightAt(q);
+			const limit = inVillageArea(q, 9) && q.z > PLAZA_Z ? VEGETATION.lowMax : maxHeightAt(q);
 			const lowOnly = limit < Infinity;
 
 			let kind: DecorKind | null = null;
@@ -503,6 +510,16 @@ export function buildDecor(): Decor[] {
 		[860, 420]
 	] as [number, number][])
 		add('buoy', px(x, y), 1, list.length % 2);
+
+	// Un bois derrière la ville des castors (au nord des maisons, il ne cache pas la place).
+	for (let x = 78; x < 134; x += 3.2) {
+		for (let z = 1.5; z < 16; z += 3.2) {
+			const q = { x: x + (rand() - 0.5) * 2.4, z: z + (rand() - 0.5) * 2.4 };
+			if (rand() > 0.55 || inVillageArea(q, 1.5) || nearMountain(q) || isWater(q)) continue;
+			const kind: DecorKind = rand() < 0.35 ? 'pine' : rand() < 0.5 ? 'oak' : 'tree';
+			add(kind, q, 0.8 + rand() * 0.5, Math.floor(rand() * 3));
+		}
+	}
 
 	// Forêt clairsemée sur les terres de l'est (loin de l'eau, elles resteraient vides sinon).
 	for (let x = EAST_LANDS.min.x; x < EAST_LANDS.max.x; x += 7) {

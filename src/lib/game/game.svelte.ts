@@ -16,6 +16,7 @@ import {
 	type MooringState
 } from './mooring';
 import { teleport } from './progression';
+import { boardingSpot, houseNear, nearBoat, stepWalker, type House, type Walker } from './village';
 import { activeSchools, nearestSchool, schoolAt, schoolEpoch, type School } from './schools';
 import type { Vec2 } from './map';
 import type { MoveInput } from './movement';
@@ -48,6 +49,39 @@ export class Game {
 	readonly dockNear = $derived<ZoneId | null>(this.mooring.phase === 'free' ? dockInReach(this.data.ship, this.data.zone) : null);
 	readonly moored = $derived(this.mooring.phase === 'moored');
 
+	/**
+	 * Le pingouin à pied (ville des castors), ou null quand il est à bord.
+	 * Pas sauvegardé : au rechargement, on se retrouve à bord, amarré.
+	 */
+	walker = $state<Walker | null>(null);
+	/** On peut descendre à terre : amarré au ponton de la ville de départ. */
+	readonly canDisembark = $derived(this.mooring.phase === 'moored' && this.mooring.dock === 'riviere' && !this.walker);
+	/** La maison devant laquelle se tient le pingouin. */
+	readonly house = $derived<House | null>(this.walker ? houseNear(this.walker) : null);
+	/** Le pingouin est revenu au bout du ponton : il peut remonter à bord. */
+	readonly atBoat = $derived(this.walker ? nearBoat(this.walker) : false);
+
+	disembark(): boolean {
+		if (!this.canDisembark) return false;
+		this.stop();
+		const spot = boardingSpot();
+		// Il regarde vers la terre (le nord) en posant le pied sur le ponton.
+		this.walker = { x: spot.x, z: spot.z, heading: Math.PI, moving: false };
+		return true;
+	}
+
+	embark(): boolean {
+		if (!this.walker || !this.atBoat) return false;
+		this.walker = null;
+		return true;
+	}
+
+	walk(input: MoveInput, delta: number) {
+		if (!this.walker) return;
+		const next = stepWalker(this.walker, input, delta);
+		if (next !== this.walker) this.walker = next;
+	}
+
 	/** Horloge des bancs de poissons (ms), avancée chaque seconde. */
 	clock = $state(Date.now());
 	/** Poissons déjà pris dans chaque banc (en mémoire : les bancs bougent de toute façon). */
@@ -65,6 +99,7 @@ export class Game {
 	}
 
 	load() {
+		this.walker = null;
 		this.data = loadFromStorage();
 		this.motion = { vx: 0, vz: 0 };
 		this.mooring = this.data.moored ? mooredAt(this.data.moored, this.data.ship) : FREE;
@@ -104,6 +139,7 @@ export class Game {
 	}
 
 	reset() {
+		this.walker = null;
 		clearStorage();
 		this.data = newGame();
 		this.motion = { vx: 0, vz: 0 };

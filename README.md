@@ -42,6 +42,13 @@ Tous les chiffres sont dans `src/lib/game/data.ts`. La page `/labo` (qui sert au
 - **Habits** du pingouin (`wardrobe.ts`, dessinés dans `Penguin.svelte`) : tête (chapeau de marin, bonnet, casquette, chapeau de paille), corps (ciré jaune, marinière, gilet de sauvetage, pull), cou (écharpe, nœud papillon), et « Rien » partout. Aperçu 3D qui tourne. Purement décoratifs, tous offerts pour l'instant (pas encore de boutique d'habits).
 - Les vieilles sauvegardes gardent leur équipement en main comme meilleur possédé, un sac vide et la tenue jaune d'origine.
 
+## Ville des castors
+
+- Amarré au ponton de la ville de départ : « 🚶 Descendre à terre » (touche `T`). Le pingouin marche sur un chemin le long de la rive jusqu'à la ville des castors, tout en bois.
+- 5 maisons en rondins autour d'une place : chantier naval, grand aquarium, la maison du pingouin au centre, boutique et casino (pas encore d'intérieur : une fiche dit « bientôt » devant la porte). Des castors se promènent sur la place.
+- Retour : au bout du ponton, « ⛵ Remonter à bord » (`T`).
+- Logique : `src/lib/game/village.ts` (testée dans `village.spec.ts`). Affichage : `src/lib/components/village/`.
+
 ## Bancs de poissons et boussole
 
 - La **boussole** s'achète puis s'améliore dans la boutique (4 niveaux, `COMPASSES` dans `data.ts`). Sans elle, les bancs restent invisibles.

@@ -20,6 +20,7 @@
 	import Port from './Port.svelte';
 	import { DOCKS } from '$lib/game/docks';
 	import CuteEye from './CuteEye.svelte';
+	import { PATH, PATH_HALF_WIDTH, PLAZA } from '$lib/game/village';
 
 	/**
 	 * Le monde ouvert : un grand terrain plat peint d'après la carte (l'eau y est
@@ -82,6 +83,30 @@
 		// La ville : une place pavée.
 		ctx.fillStyle = '#cdbfa6';
 		ctx.fillRect(TOWN.min.x, TOWN.min.z, TOWN.max.x - TOWN.min.x, TOWN.max.z - TOWN.min.z);
+
+		// Ville des castors : place en terre battue semée de copeaux, et le chemin depuis le ponton.
+		ctx.strokeStyle = '#a9824f';
+		ctx.lineWidth = PATH_HALF_WIDTH * 2 + 0.9;
+		ctx.beginPath();
+		PATH.forEach((q, i) => (i ? ctx.lineTo(q.x, q.z) : ctx.moveTo(q.x, q.z)));
+		ctx.stroke();
+		ctx.strokeStyle = '#c4a06a';
+		ctx.lineWidth = PATH_HALF_WIDTH * 2;
+		ctx.stroke();
+		ctx.fillStyle = '#a9824f';
+		ctx.beginPath();
+		ctx.ellipse(PLAZA.x, PLAZA.z, PLAZA.rx + 0.6, PLAZA.rz + 0.6, 0, 0, Math.PI * 2);
+		ctx.fill();
+		ctx.fillStyle = '#c9a46e';
+		ctx.beginPath();
+		ctx.ellipse(PLAZA.x, PLAZA.z, PLAZA.rx, PLAZA.rz, 0, 0, Math.PI * 2);
+		ctx.fill();
+		for (let i = 0; i < 260; i++) {
+			const a = rand() * Math.PI * 2;
+			const r = Math.sqrt(rand());
+			ctx.fillStyle = i % 3 ? 'rgba(235, 205, 150, 0.7)' : 'rgba(140, 100, 60, 0.45)';
+			ctx.fillRect(PLAZA.x + Math.cos(a) * r * PLAZA.rx, PLAZA.z + Math.sin(a) * r * PLAZA.rz, 0.35, 0.15);
+		}
 
 		// Rive boueuse et herbes hautes autour du marécage.
 		ctx.fillStyle = ctx.strokeStyle = '#6f8a45';

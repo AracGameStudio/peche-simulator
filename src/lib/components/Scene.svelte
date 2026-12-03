@@ -15,6 +15,9 @@
 	import MooringRopes from './MooringRopes.svelte';
 	import Wildlife from './wildlife/Wildlife.svelte';
 	import Schools from './Schools.svelte';
+	import Village from './village/Village.svelte';
+	import WalkingPenguin from './village/WalkingPenguin.svelte';
+	import { LAND_Y } from '$lib/game/decor';
 	import { MAPS } from '$lib/game/world';
 	import { SHIP_BOUNCE } from '$lib/game/data';
 	import type { MoveInput } from '$lib/game/movement';
@@ -31,6 +34,15 @@
 	const zone = $derived(game.data.zone);
 	const map = $derived(MAPS[zone]);
 	const ship = $derived(game.data.ship);
+	/**
+	 * Ce que suit la caméra : le bateau, ou le pingouin quand il marche dans la
+	 * ville des castors. Le décor, les animaux et l'eau se chargent autour de lui.
+	 */
+	const focus = $derived(game.walker ? { x: game.walker.x, z: game.walker.z, heading: ship.heading } : ship);
+	/** Caméra plus proche quand on est à pied. */
+	const WALK_CAMERA = { height: 15, back: 12 };
+	/** À pied, la caméra regarde un peu devant (au nord) : on voit les façades. */
+	const WALK_LOOK_AHEAD = 4;
 	let camera = $state<PerspectiveCamera>();
 	let sun = $state<DirectionalLight>();
 	let time = $state(0);
@@ -44,25 +56,40 @@
 	/** Caméra : elle recule doucement quand le bateau grandit. */
 	const view = { height: 0, back: 0 };
 	let firstFrame = true;
+	const follow = { x: 0, z: 0 };
+	const switchMode = { walking: false, at: -10, from: { x: 0, z: 0 } };
 
 	useTask((delta) => {
 		time += delta;
 		// Pendant une pêche ou dans un menu, on lâche la barre : le bateau s'arrête.
-		game.sail(sailing && !fishing.busy ? keyboard.state : NO_INPUT, delta);
+		if (game.walker) {
+			game.sail(NO_INPUT, delta);
+			game.walk(sailing ? keyboard.state : NO_INPUT, delta);
+		} else game.sail(sailing && !fishing.busy ? keyboard.state : NO_INPUT, delta);
 		updateShake();
 
 		const k = firstFrame ? 1 : 1 - Math.exp(-delta * 2);
-		firstFrame = false;
 		sky.lerp(skyTarget.set(map.sky), k);
 		fog.color.copy(sky);
-		view.height += (map.camera.height - view.height) * k;
-		view.back += (map.camera.back - view.back) * k;
+		const wanted = game.walker ? WALK_CAMERA : map.camera;
+		view.height += (wanted.height - view.height) * k;
+		view.back += (wanted.back - view.back) * k;
 
-		const { x, z } = game.data.ship;
+		// La caméra suit exactement le bateau ou le pingouin ; en descendant à terre
+		// (ou en remontant), elle glisse de l'un à l'autre au lieu de sauter.
+		const target = game.walker ? { x: game.walker.x, z: game.walker.z - WALK_LOOK_AHEAD } : game.data.ship;
+		const walking = !!game.walker;
+		if (walking !== switchMode.walking) Object.assign(switchMode, { walking, at: time, from: { ...follow } });
+		const blend = Math.min(1, (time - switchMode.at) / 0.6);
+		const ease = blend * blend * (3 - 2 * blend);
+		follow.x = firstFrame ? target.x : switchMode.from.x + (target.x - switchMode.from.x) * ease;
+		follow.z = firstFrame ? target.z : switchMode.from.z + (target.z - switchMode.from.z) * ease;
+		const { x, z } = follow;
 		if (camera) {
 			camera.position.set(x, view.height, z + view.back);
-			camera.lookAt(x, map.hull.height, z);
+			camera.lookAt(x, game.walker ? LAND_Y + 0.6 : map.hull.height, z);
 		}
+		firstFrame = false;
 		if (sun) {
 			sun.position.set(x + 10, 20, z + 8);
 			sun.target.position.set(x, 0, z);
@@ -126,14 +153,18 @@
 <T.AmbientLight intensity={0.65} />
 <T.DirectionalLight bind:ref={sun} intensity={1.6} castShadow />
 
-<Water {zone} {ship} />
-<World {ship} />
-<Wildlife {ship} />
+<Water {zone} {ship} center={focus} />
+<World ship={focus} />
+<Wildlife ship={focus} />
 <Schools {game} />
-<Weather {zone} {ship} />
+<Village {focus} />
+{#if game.walker}
+	<WalkingPenguin walker={game.walker} outfit={game.data.wardrobe.worn} />
+{/if}
+<Weather {zone} ship={focus} />
 <MooringRopes {game} />
 
-<T.Group position={[ship.x, 0, ship.z]}>
+<T.Group position={[focus.x, 0, focus.z]}>
 	<Gulls {zone} />
 </T.Group>
 
@@ -157,7 +188,9 @@
 			<BoatSplash size={map.hull.length} />
 		{/key}
 		<DeckGear {game} deckY={map.hull.height} />
-		<Player {game} {fishing} deckY={map.hull.height} />
+		{#if !game.walker}
+			<Player {game} {fishing} deckY={map.hull.height} />
+		{/if}
 		<DiceOverHead {game} {fishing} deckY={map.hull.height} />
 		<CatchFx {game} {fishing} deckY={map.hull.height} />
 	</T.Group>
