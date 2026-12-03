@@ -1,8 +1,21 @@
 import { loadFromStorage, newGame, writeToStorage, clearStorage, type SaveData } from './save';
-import { PORT_RADIUS, SHIP_BOUNCE, SHIP_STOP_SPEED, ZONE_BOATS, boatCanEnter, type ZoneId } from './data';
-import { portNear, type Port } from './map';
+import { SHIP_BOUNCE, SHIP_STOP_SPEED, ZONE_BOATS, boatCanEnter, type ZoneId } from './data';
+import { PORTS, type Port } from './map';
 import { stepShip, type Motion } from './navigation';
-import { playBump } from './audio';
+import { playBump, playKnot, playRopeThrow } from './audio';
+import {
+	FREE,
+	dockInReach,
+	holdsShip,
+	mooredAt,
+	mooringShip,
+	portOpenAt,
+	startMooring,
+	startUnmooring,
+	stepMooring,
+	type MooringState
+} from './mooring';
+import { teleport } from './progression';
 import type { Vec2 } from './map';
 import type { MoveInput } from './movement';
 import { fishingSpot } from './world';
@@ -25,13 +38,47 @@ export class Game {
 
 	readonly speed = $derived(Math.hypot(this.motion.vx, this.motion.vz));
 	readonly moving = $derived(this.speed > SHIP_STOP_SPEED);
-	/** Port à portée du bateau, s'il y en a un. */
-	readonly port = $derived<Port | null>(portNear(this.data.ship, PORT_RADIUS));
+	/** Amarrage (mooring.ts) : libre, approche, attache, amarré ou largage. */
+	mooring = $state<MooringState>(mooredAt('riviere'));
+	/** Port utilisable : seulement quand on est amarré à son ponton. */
+	readonly port = $derived<Port | null>(portOpenAt(this.mooring) ? PORTS[portOpenAt(this.mooring)!] : null);
+	/** Ponton où l'on peut s'amarrer maintenant (bateau libre, à portée), sinon null. */
+	readonly dockNear = $derived<ZoneId | null>(this.mooring.phase === 'free' ? dockInReach(this.data.ship, this.data.zone) : null);
+	readonly moored = $derived(this.mooring.phase === 'moored');
 
 	load() {
 		this.data = loadFromStorage();
 		this.motion = { vx: 0, vz: 0 };
+		this.mooring = this.data.moored ? mooredAt(this.data.moored, this.data.ship) : FREE;
 		this.lastSavedAt = this.data.savedAt || null;
+	}
+
+	/** S'amarrer au ponton à portée : le bateau glisse à sa place, puis les cordes sont lancées. */
+	moor(): boolean {
+		const next = startMooring(this.mooring, this.data.ship, this.data.zone);
+		if (next === this.mooring) return false;
+		this.mooring = next;
+		this.stop();
+		return true;
+	}
+
+	/** Larguer les amarres : les cordes reviennent à bord, puis on peut repartir. */
+	unmoor(): boolean {
+		const next = startUnmooring(this.mooring);
+		if (next === this.mooring) return false;
+		this.mooring = next;
+		this.data.moored = null;
+		playRopeThrow();
+		return true;
+	}
+
+	/** Voyager vers le port d'une autre zone : on y arrive déjà amarré. */
+	travel(zone: ZoneId): boolean {
+		if (!teleport(this.data, zone)) return false;
+		this.mooring = mooredAt(zone);
+		this.stop();
+		this.save();
+		return true;
 	}
 
 	save() {
@@ -42,11 +89,16 @@ export class Game {
 		clearStorage();
 		this.data = newGame();
 		this.motion = { vx: 0, vz: 0 };
+		this.mooring = mooredAt(this.data.zone);
 		this.lastSavedAt = null;
 	}
 
-	/** Avance le bateau d'un pas de temps selon les touches. */
+	/** Avance le bateau d'un pas de temps selon les touches (ou l'amarrage, qui le tient). */
 	sail(input: MoveInput, delta: number) {
+		if (holdsShip(this.mooring)) {
+			this.#holdAtDock(delta);
+			return;
+		}
 		const result = stepShip({
 			ship: this.data.ship,
 			motion: this.motion,
@@ -82,6 +134,23 @@ export class Game {
 		} else if (this.blocked && performance.now() - this.blocked.at > BLOCKED_MESSAGE_MS) {
 			this.blocked = null;
 		}
+	}
+
+	/** Pendant l'amarrage, le bateau suit sa trajectoire vers le ponton ; amarré, il ne bouge plus. */
+	#holdAtDock(delta: number) {
+		const before = this.mooring.phase;
+		const next = stepMooring(this.mooring, delta);
+		if (next !== this.mooring) this.mooring = next;
+		if (before === 'approach' && next.phase === 'tying') playRopeThrow();
+		if (before === 'tying' && next.phase === 'moored') {
+			playKnot();
+			this.data.moored = next.dock;
+			this.save();
+		}
+		const ship = mooringShip(next);
+		const current = this.data.ship;
+		if (ship && (ship.x !== current.x || ship.z !== current.z || ship.heading !== current.heading)) this.data.ship = ship;
+		if (this.motion.vx !== 0 || this.motion.vz !== 0) this.motion = { vx: 0, vz: 0 };
 	}
 
 	/** Arrêt net (pour lancer la ligne ou entrer au port). */

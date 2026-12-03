@@ -12,6 +12,7 @@
 	import World from './World.svelte';
 	import BoatSplash from './BoatSplash.svelte';
 	import Weather from './Weather.svelte';
+	import MooringRopes from './MooringRopes.svelte';
 	import Wildlife from './wildlife/Wildlife.svelte';
 	import { MAPS } from '$lib/game/world';
 	import { SHIP_BOUNCE } from '$lib/game/data';
@@ -128,6 +129,7 @@
 <World {ship} />
 <Wildlife {ship} />
 <Weather {zone} {ship} />
+<MooringRopes {game} />
 
 <T.Group position={[ship.x, 0, ship.z]}>
 	<Gulls {zone} />

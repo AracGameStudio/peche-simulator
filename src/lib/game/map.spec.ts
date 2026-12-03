@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PORTS, REGIONS, contains, pickZone, portNear, zonesAt, type Vec2 } from './map';
+import { PORTS, REGIONS, contains, pickZone, zonesAt, type Vec2 } from './map';
 import { shipFits } from './navigation';
 import { WORLD_SCALE, ZONE_IDS, boatCanEnter, type ZoneId } from './data';
 
@@ -52,12 +52,8 @@ describe('map', () => {
 		}
 	});
 
-	it('every port berth is in the water of its zone, with room for its boat', () => {
-		for (const zone of ZONE_IDS) {
-			const port = PORTS[zone];
-			expect(zonesAt(port.berth)).toEqual([zone]);
-			expect(shipFits({ ...port.berth, heading: port.heading }, zone, everywhere)).toBe(true);
-		}
+	it('every port berth (where its pier points) is in the water of its zone', () => {
+		for (const zone of ZONE_IDS) expect(zonesAt(PORTS[zone].berth)).toEqual([zone]);
 	});
 
 	it('a rowing boat can follow the whole river, from the town to the lake', () => {
@@ -99,12 +95,6 @@ describe('pickZone', () => {
 	});
 });
 
-describe('portNear', () => {
-	it('finds a port only close to its berth', () => {
-		expect(portNear(PORTS.lac.berth, 5)?.zone).toBe('lac');
-		expect(portNear(px(400, 350), 5)).toBeNull();
-	});
-});
 
 describe('contains', () => {
 	it('handles each shape', () => {

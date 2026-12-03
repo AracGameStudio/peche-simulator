@@ -34,13 +34,14 @@ export function zonesUnlockedBy(boat: number): ZoneId[] {
 }
 
 /**
- * Se téléporter depuis un port : le bateau réapparaît à quai dans le port de
- * la zone choisie, et devient le bateau de cette zone.
+ * Se téléporter depuis un port : le bateau réapparaît amarré au ponton de la
+ * zone choisie, et devient le bateau de cette zone.
  */
 export function teleport(state: SaveData, zone: ZoneId): boolean {
 	if (!canEnter(state, zone)) return false;
 	state.zone = zone;
 	state.ship = shipAtPort(zone);
+	state.moored = zone;
 	state.player = fishingSpot(zone);
 	return true;
 }

@@ -238,6 +238,51 @@ export function playRunicJingle() {
 	BELLS.forEach((note, i) => tone(ctx, note, chord + 0.08 + i * 0.09, 0.25, 0.022, 'sine'));
 }
 
+/** Corde lancée : un souffle court qui file (on lance ou on récupère les amarres). */
+export function playRopeThrow() {
+	if (!context || !master) return;
+	const ctx = context;
+	const start = ctx.currentTime + 0.02;
+	const noise = ctx.createBufferSource();
+	noise.buffer = noiseBuffer(ctx, 0.6);
+	const filter = ctx.createBiquadFilter();
+	filter.type = 'bandpass';
+	filter.Q.value = 2.5;
+	filter.frequency.setValueAtTime(1800, start);
+	filter.frequency.exponentialRampToValueAtTime(700, start + 0.45);
+	const gain = ctx.createGain();
+	gain.gain.setValueAtTime(0.0001, start);
+	gain.gain.exponentialRampToValueAtTime(0.18, start + 0.08);
+	gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.5);
+	noise.connect(filter).connect(gain).connect(master);
+	noise.start(start);
+	noise.stop(start + 0.55);
+}
+
+/** Corde attachée : deux petits coups de bois sur la bitte et un grincement de corde qui se tend. */
+export function playKnot() {
+	if (!context || !master) return;
+	const ctx = context;
+	const start = ctx.currentTime + 0.02;
+	tone(ctx, 58, start, 0.09, 0.14, 'triangle');
+	tone(ctx, 61, start + 0.12, 0.09, 0.12, 'triangle');
+	const creak = ctx.createOscillator();
+	creak.type = 'sawtooth';
+	creak.frequency.setValueAtTime(140, start + 0.25);
+	creak.frequency.linearRampToValueAtTime(95, start + 0.6);
+	const filter = ctx.createBiquadFilter();
+	filter.type = 'bandpass';
+	filter.frequency.value = 900;
+	filter.Q.value = 4;
+	const gain = ctx.createGain();
+	gain.gain.setValueAtTime(0.0001, start + 0.25);
+	gain.gain.exponentialRampToValueAtTime(0.05, start + 0.32);
+	gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.62);
+	creak.connect(filter).connect(gain).connect(master);
+	creak.start(start + 0.25);
+	creak.stop(start + 0.65);
+}
+
 /* ------------------------------------------------------------------ */
 /* Ambiance : eau et mouettes selon la zone                            */
 /* ------------------------------------------------------------------ */

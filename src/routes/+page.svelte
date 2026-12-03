@@ -47,12 +47,27 @@
 		fishing.start(game);
 	}
 
+	/**
+	 * Touche P / bouton ⚓ : près d'un ponton, on s'amarre ; une fois amarré, on
+	 * ouvre le menu du port (il n'est accessible qu'amarré).
+	 */
 	function openPort() {
-		if (!sailing || fishing.busy || !game.port) return;
-		game.stop();
-		keyboard.reset();
-		fishing.dismiss();
-		portOpen = true;
+		if (!sailing || fishing.busy) return;
+		if (game.port) {
+			game.stop();
+			keyboard.reset();
+			fishing.dismiss();
+			portOpen = true;
+		} else if (game.dockNear) {
+			fishing.dismiss();
+			game.moor();
+		}
+	}
+
+	/** Touche L : larguer les amarres. */
+	function unmoor() {
+		if (!sailing || fishing.busy) return;
+		game.unmoor();
 	}
 
 	// On range le résultat dès que le bateau repart.
@@ -86,6 +101,10 @@
 			openPort();
 			return;
 		}
+		if (e.code === 'KeyL' && !e.repeat) {
+			unmoor();
+			return;
+		}
 		keyboard.handle(e, true);
 	}
 
@@ -112,7 +131,7 @@
 		<Scene {game} {keyboard} {fishing} {sailing} />
 	</Canvas>
 	{#if playing}
-		<Hud {game} {fishing} onfish={fish} onport={openPort} onmenu={() => (screen = 'menu')} onbook={() => ((bookOpen = true), keyboard.reset())} />
+		<Hud {game} {fishing} onfish={fish} onport={openPort} onunmoor={unmoor} onmenu={() => (screen = 'menu')} onbook={() => ((bookOpen = true), keyboard.reset())} />
 		{#if bookOpen}
 			<FishBook {game} onclose={() => (bookOpen = false)} />
 		{/if}
