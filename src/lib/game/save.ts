@@ -4,6 +4,7 @@ import { shipAtPort, shipFits, type Ship } from './navigation';
 import { atBerth } from './mooring';
 import { migrateFishId } from './species';
 import { LOG_LIMIT, type CatchEntry, type SpeciesStats } from './measures';
+import { parseAquarium, type Donation } from './aquarium';
 import { newWardrobe, parseWardrobe, type Wardrobe } from './wardrobe';
 import { STARTING_DICE, ZONE_IDS, DIE_FACES, RODS, BAITS, BOATS, MAX_DICE, boatCanEnter, COMPASSES, type ZoneId } from './data';
 
@@ -46,6 +47,8 @@ export interface SaveData {
 	journal: Record<string, number>;
 	/** Nombre de poissons runiques pêchés par espèce (pour le carnet). */
 	runics: Record<string, number>;
+	/** Poissons donnés au grand aquarium (un par espèce). Absent des vieilles sauvegardes = aucun. */
+	aquarium: Record<string, Donation>;
 	/** Records et nombre de mâles/femelles par poisson. */
 	stats: Record<string, SpeciesStats>;
 	/** Dernières prises détaillées (taille, poids, sexe, date) par poisson. */
@@ -74,6 +77,7 @@ export function newGame(): SaveData {
 		runicInventory: {},
 		journal: {},
 		runics: {},
+		aquarium: {},
 		stats: {},
 		log: {},
 		savedAt: 0
@@ -210,6 +214,7 @@ export function parseSave(raw: string | null): SaveData {
 		runicInventory: parseCounts(data.runicInventory),
 		journal: parseCounts(data.journal),
 		runics: parseCounts(data.runics),
+		aquarium: parseAquarium(data.aquarium),
 		stats: parseStats(data.stats),
 		log: parseLog(data.log),
 		savedAt: isFiniteNumber(data.savedAt) ? data.savedAt : 0

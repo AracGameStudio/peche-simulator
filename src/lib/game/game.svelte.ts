@@ -16,7 +16,7 @@ import {
 	type MooringState
 } from './mooring';
 import { teleport } from './progression';
-import { boardingSpot, houseNear, nearBoat, stepWalker, type House, type Walker } from './village';
+import { HOUSES, boardingSpot, doorOf, houseNear, nearBoat, stepWalker, type House, type HouseKind, type Walker } from './village';
 import { activeSchools, nearestSchool, schoolAt, schoolEpoch, type School } from './schools';
 import type { Vec2 } from './map';
 import type { MoveInput } from './movement';
@@ -61,6 +61,29 @@ export class Game {
 	/** Le pingouin est revenu au bout du ponton : il peut remonter à bord. */
 	readonly atBoat = $derived(this.walker ? nearBoat(this.walker) : false);
 
+	/** La maison où l'on est entré (on ne voit plus que son intérieur), ou null. */
+	interior = $state<HouseKind | null>(null);
+	/** Salle de l'aquarium affichée (une par zone). */
+	aquariumRoom = $state(0);
+
+	/** Entrer dans la maison devant laquelle on se tient. */
+	enter(): boolean {
+		if (!this.walker || !this.house || this.interior) return false;
+		this.interior = this.house.kind;
+		this.aquariumRoom = 0;
+		return true;
+	}
+
+	/** Ressortir : le pingouin réapparaît devant la porte, dos à la maison. */
+	leave(): boolean {
+		if (!this.interior) return false;
+		const house = HOUSES.find((h) => h.kind === this.interior)!;
+		const door = doorOf(house);
+		this.walker = { x: door.x, z: door.z, heading: house.angle, moving: false };
+		this.interior = null;
+		return true;
+	}
+
 	disembark(): boolean {
 		if (!this.canDisembark) return false;
 		this.stop();
@@ -100,6 +123,7 @@ export class Game {
 
 	load() {
 		this.walker = null;
+		this.interior = null;
 		this.data = loadFromStorage();
 		this.motion = { vx: 0, vz: 0 };
 		this.mooring = this.data.moored ? mooredAt(this.data.moored, this.data.ship) : FREE;
@@ -128,6 +152,9 @@ export class Game {
 	/** Voyager vers le port d'une autre zone : on y arrive déjà amarré. */
 	travel(zone: ZoneId): boolean {
 		if (!teleport(this.data, zone)) return false;
+		// On voyage toujours depuis le bateau : on y remonte d'abord.
+		this.walker = null;
+		this.interior = null;
 		this.mooring = mooredAt(zone);
 		this.stop();
 		this.save();
@@ -140,6 +167,7 @@ export class Game {
 
 	reset() {
 		this.walker = null;
+		this.interior = null;
 		clearStorage();
 		this.data = newGame();
 		this.motion = { vx: 0, vz: 0 };

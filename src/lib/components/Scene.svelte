@@ -17,6 +17,7 @@
 	import Schools from './Schools.svelte';
 	import Village from './village/Village.svelte';
 	import WalkingPenguin from './village/WalkingPenguin.svelte';
+	import Interior, { INTERIOR_CAMERA } from './village/Interior.svelte';
 	import { LAND_Y } from '$lib/game/decor';
 	import { MAPS } from '$lib/game/world';
 	import { SHIP_BOUNCE } from '$lib/game/data';
@@ -41,6 +42,8 @@
 	const focus = $derived(game.walker ? { x: game.walker.x, z: game.walker.z, heading: ship.heading } : ship);
 	/** Caméra plus proche quand on est à pied. */
 	const WALK_CAMERA = { height: 15, back: 12 };
+	/** Fond des intérieurs (derrière les murs, on ne voit rien du dehors). */
+	const INTERIOR_SKY = '#2b1e15';
 	/** À pied, la caméra regarde un peu devant (au nord) : on voit les façades. */
 	const WALK_LOOK_AHEAD = 4;
 	let camera = $state<PerspectiveCamera>();
@@ -64,11 +67,31 @@
 		// Pendant une pêche ou dans un menu, on lâche la barre : le bateau s'arrête.
 		if (game.walker) {
 			game.sail(NO_INPUT, delta);
-			game.walk(sailing ? keyboard.state : NO_INPUT, delta);
+			game.walk(sailing && !game.interior ? keyboard.state : NO_INPUT, delta);
 		} else game.sail(sailing && !fishing.busy ? keyboard.state : NO_INPUT, delta);
 		updateShake();
 
 		const k = firstFrame ? 1 : 1 - Math.exp(-delta * 2);
+		if (game.interior) {
+			// Dans une maison : plus de ciel ni de brume, caméra fixe sur la pièce.
+			sky.set(INTERIOR_SKY);
+			fog.color.copy(sky);
+			fog.near = 300;
+			fog.far = 600;
+			if (camera) {
+				camera.position.set(...INTERIOR_CAMERA.position);
+				camera.lookAt(...INTERIOR_CAMERA.target);
+			}
+			if (sun) {
+				sun.position.set(6, 16, 10);
+				sun.target.position.set(0, 0, -1);
+				sun.target.updateMatrixWorld();
+				if (camera) fitShadow(sun, camera);
+			}
+			return;
+		}
+		fog.near = 70;
+		fog.far = 170;
 		sky.lerp(skyTarget.set(map.sky), k);
 		fog.color.copy(sky);
 		const wanted = game.walker ? WALK_CAMERA : map.camera;
@@ -153,6 +176,11 @@
 <T.AmbientLight intensity={0.65} />
 <T.DirectionalLight bind:ref={sun} intensity={1.6} castShadow />
 
+<!-- Dans une maison, on ne voit plus que l'intérieur : le dehors est caché (pas détruit). -->
+{#if game.interior}
+	<Interior {game} />
+{/if}
+<T.Group visible={!game.interior}>
 <Water {zone} {ship} center={focus} />
 <World ship={focus} />
 <Wildlife ship={focus} />
@@ -194,4 +222,5 @@
 		<DiceOverHead {game} {fishing} deckY={map.hull.height} />
 		<CatchFx {game} {fishing} deckY={map.hull.height} />
 	</T.Group>
+</T.Group>
 </T.Group>

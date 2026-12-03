@@ -20,6 +20,7 @@
 		onport,
 		onunmoor,
 		onshore,
+		onenter,
 		onmenu,
 		onbook,
 		oninventory
@@ -31,6 +32,8 @@
 		onunmoor: () => void;
 		/** Descendre à terre / remonter à bord (ville des castors). */
 		onshore: () => void;
+		/** Entrer dans la maison devant laquelle on se tient. */
+		onenter: () => void;
 		onmenu: () => void;
 		onbook: () => void;
 		oninventory: () => void;
@@ -139,7 +142,7 @@
 	<div class="wallet">
 		<div class="money">🪙 {money(game.data.money)}</div>
 		<button class="bag" class:full onclick={oninventory} title="Inventaire (I)">🎒 {fishCount} / {capacity} <kbd>I</kbd></button>
-		<CompassHud {game} />
+		{#if !game.interior}<CompassHud {game} />{/if}
 	</div>
 	{#if fullNotice}
 		{#key fishing.blockedAt}
@@ -152,7 +155,7 @@
 		<div class="blocked" role="status">{blockedText}</div>
 	{/if}
 
-	{#if newBoat}
+	{#if newBoat && !game.interior}
 		<div class="new-boat">
 			<strong>Nouveau bateau : {newBoat.boat} !</strong>
 			{#if game.port}
@@ -247,7 +250,9 @@
 	{/if}
 
 	<div class="bottom">
-		{#if game.walker}
+		{#if game.interior}
+			<!-- Dans une maison : son panneau (InteriorPanel) prend la place des boutons. -->
+		{:else if game.walker}
 			<!-- À pied dans la ville des castors -->
 			{#if game.house}
 				<div class="house-card" role="status">
@@ -256,12 +261,15 @@
 				</div>
 			{/if}
 			<div class="actions">
+				{#if game.house}
+					<button class="port-button shore" onclick={onenter}>🚪 Entrer <kbd>E</kbd></button>
+				{/if}
 				{#if game.atBoat}
 					<button class="port-button" onclick={onshore}>⛵ Remonter à bord <kbd>T</kbd></button>
 				{/if}
 			</div>
 			<div class="mooring" role="status">À pied · {game.atBoat ? 'Ponton de la ville de départ' : 'Ville des castors'}</div>
-			<div class="help">ZQSD / WASD / flèches pour marcher · reviens au bout du ponton pour remonter à bord</div>
+			<div class="help">ZQSD / WASD / flèches pour marcher · E devant une porte pour entrer · reviens au bout du ponton pour remonter à bord</div>
 		{:else if !fishing.busy}
 			<div class="actions">
 				<button class="fish-button" class:full onclick={onfish} title={full ? 'Inventaire plein' : undefined}>🎣 Pêcher <kbd>E</kbd></button>

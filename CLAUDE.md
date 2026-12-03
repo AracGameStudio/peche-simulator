@@ -45,7 +45,8 @@ Avant chaque PR : `npm run check` et `npm test` doivent passer.
   - `measures.ts` : taille et poids de référence, tirage du sexe/taille/poids, records.
   - `progression.ts` : enregistrer une prise, vendre (`sellFish`, `sellAll`, derrière `canSell`), places de l'inventaire (`inventoryFull`), acheter, voyager.
   - `schools.ts` : **bancs de poissons** (place et poisson = fonction pure de la zone et de l'époque, banc où l'on est, le plus proche, attirance, ce que révèle la boussole, chance par lancer). Réglages : `SCHOOLS` et `COMPASSES` dans `data.ts`.
-  - `village.ts` : **la ville des castors** (place, 5 maisons, chemin depuis le ponton de la ville de départ, où le pingouin peut marcher `walkable`, pas du pingouin `stepWalker`, maison devant laquelle on se tient, castors et leur pose = fonction pure du temps `beaverPose`). Dessinée par `components/village/` (`Village.svelte`, `LogHouse.svelte`, `Beaver.svelte`, `WalkingPenguin.svelte`).
+  - `shops.ts` : les **boutiques** de la ville des castors (qui vend quoi, castor, catalogue avec ce qu'on possède). `aquarium.ts` : le **grand aquarium** (dons, une salle par zone, liste des dons).
+  - `village.ts` : **la ville des castors** (place, 5 maisons, chemin depuis le ponton de la ville de départ, où le pingouin peut marcher `walkable`, pas du pingouin `stepWalker`, maison devant laquelle on se tient, castors et leur pose = fonction pure du temps `beaverPose`). Dessinée par `components/village/` (`Village.svelte`, `LogHouse.svelte`, `Beaver.svelte`, `WalkingPenguin.svelte`, et pour les intérieurs `Interior.svelte` (3D), `InteriorPanel.svelte` (boutiques, aquarium) et `LoadingDoor.svelte` (chargement en passant une porte)).
   - `equipment.ts` : équiper / déséquiper cannes, appâts et dés. `wardrobe.ts` : habits du pingouin (emplacements tête, corps, cou).
   - `save.ts` : sauvegarde localStorage (version 3 : position du bateau sur la carte) avec migration des anciennes sauvegardes (v1 et v2 : bateau remis au port de sa zone). Champs de l'inventaire : `bestRod`, `bestBait`, `spareDice`, `wardrobe` (absents des vieilles sauvegardes = équipement en main, sac vide, tenue jaune).
   - `fishing.ts` + `fishing.svelte.ts` : déroulé d'une pêche (lancer, attente, ferrage, résultat).
@@ -62,7 +63,7 @@ Avant chaque PR : `npm run check` et `npm test` doivent passer.
   - `gear.ts` : apparence de l'équipement (couleur de canne, appât, dés).
   - `simulate.ts` : joueur automatique pour mesurer le rythme de progression.
 - `src/lib/components/` : scène 3D Threlte et interface (`fish/` modèles 3D des poissons, vignettes du carnet et visionneuse, `World.svelte` terrain et décor, `Port.svelte`, `PortMenu.svelte`, `Hud.svelte`, `MainMenu.svelte`, `FishBook.svelte`, `InventoryPanel.svelte`, `Schools.svelte` (bancs dans l'eau), `CompassHud.svelte` (boussole et fiche du banc), `Player.svelte` (le pêcheur, qui dessine `Penguin.svelte` : le pingouin et ses habits, aussi utilisé par l'aperçu de l'inventaire), `Water.svelte`...).
-- `src/routes/+page.svelte` : le jeu. `src/routes/labo/` : page « Labo » sans 3D qui partage la sauvegarde et **sert de boutique** pour l'instant.
+- `src/routes/+page.svelte` : le jeu. `src/routes/labo/` : page « Labo » sans 3D qui partage la sauvegarde ; on y achète encore tout, mais c'est maintenant un **outil de test** (les vraies boutiques sont dans la ville des castors).
 
 Conventions : la logique va dans `src/lib/game/` avec des tests, l'affichage dans les composants. Les fonctions aléatoires prennent un `rng` en paramètre pour être testables. Les touches clavier utilisent `e.code` (marche en AZERTY et QWERTY).
 
@@ -112,12 +113,19 @@ Note : la demande initiale disait « péniche sur l'océan ». Une péniche est 
 
 ## Ville des castors (à pied)
 
-- Au nord de la rivière, entre la ville de départ et le lac (la montagne qui était là a été poussée vers l'est). Style tout en bois : maisons en rondins, palissade, souches rongées en pointe, piles de bûches, lanternes, totem au milieu de la place.
+- **C'est la ville de départ**, tout à l'ouest, juste au nord du ponton de la rivière (elle a remplacé l'ancienne ville sur fond gris et ses 12 maisons génériques). Style tout en bois : maisons en rondins, palissade, souches rongées en pointe, piles de bûches, lanternes, totem au milieu de la place.
 - **Y aller** : amarré au ponton de la ville de départ, bouton « 🚶 Descendre à terre » ou touche **T**. Le pingouin pose le pied sur le ponton et marche (ZQSD / WASD / flèches) sur le chemin qui longe la rive jusqu'à la place. Au bout du ponton, « ⛵ Remonter à bord » (T). À pied : pas de pêche, pas de port ; inventaire, carnet et menu restent ouverts.
 - Le pingouin ne marche que sur le ponton, le chemin et la place (`walkable`), et glisse le long des maisons. La caméra le suit (plus près que celle du bateau, un peu en avant), et le décor, l'eau et les animaux se chargent autour de lui.
-- **5 maisons** en arc au nord de la place, porte vers la caméra : chantier naval (bateaux), grand aquarium (vitre avec poissons), **maison du pingouin au centre** (porte jaune, hublot, cheminée qui fume, drapeau), boutique (auvent rayé), casino (gros dé qui tourne, guirlande). Devant une porte, une fiche donne le nom de la maison et « bientôt » : **aucun intérieur pour l'instant**.
+- **5 maisons** en arc au nord de la place, porte vers la caméra : chantier naval, grand aquarium, **maison du pingouin au centre**, magasin de pêche, casino.
+- **Entrer** : devant une porte, bouton « 🚪 Entrer » ou **E**. Petit écran de chargement (`LoadingDoor`, 0,9 s), puis **on ne voit plus que l'intérieur** (le dehors est caché, pas détruit ; caméra fixe ; panneau à droite). Sortir : « 🚪 Sortir », **E** ou **Échap** : on réapparaît devant la porte.
+  - **Chantier naval** : Barnabé vend les **bateaux** (tous listés : à toi / suivant / verrouillé) ; la maquette du prochain bateau est sur son ber.
+  - **Casino** : Rosalie vend les **dés** (améliorer le plus petit, ajouter une pièce) ; tapis vert, dés qui tournent, piles de pièces.
+  - **Magasin de pêche** : Gaston vend les **cannes, les appâts et les boussoles** (la boussole n'avait pas de maison attitrée : elle est ici).
+  - **Grand aquarium** : Sidonie, la conservatrice. **Une salle par zone** (8), changée avec ◀ ▶ (ou Q / D). On **fait don** d'un poisson de l'inventaire au lieu de le vendre (un par espèce ; un runique peut remplacer plus tard le même poisson normal) : il nage dans le grand bassin de la salle de sa zone. Onglets « Salles », « Faire un don », « Liste des dons ». Sauvegardé dans `aquarium` (absent des vieilles sauvegardes = vide).
+  - **Maison du pingouin** : lit, cheminée qui crépite, tapis, tableau ; bouton « 👕 Changer de tenue » (inventaire, onglet Habits). Pas d'autre fonction pour l'instant.
+- Les achats passent toujours par `buy` (progression.ts). La vente des poissons reste dans l'inventaire.
 - **Castors** : 7 qui se promènent (deux portent une bûche, deux petits jouent autour du totem, un regarde l'aquarium, un accueille à l'entrée). Modèle original : corps brun rond, museau clair, deux grandes dents, gros yeux du jeu, large queue plate quadrillée. La demande citait Quenotor comme inspiration : on a gardé l'idée (grande queue, dents qui dépassent) sans reprendre son dessin.
-- Pas sauvegardé : au rechargement, on se retrouve à bord, amarré. En dev, `__game.walker` donne la position du pingouin à pied.
+- Pas sauvegardé (ni la promenade ni la maison où l'on est) : au rechargement, on se retrouve à bord, amarré. En dev, `__game.walker` donne la position du pingouin à pied.
 
 ## Inventaire
 
@@ -164,16 +172,18 @@ Note : la demande initiale disait « péniche sur l'océan ». Une péniche est 
 - Naviguer : ZQSD, WASD ou flèches (le haut de l'écran est le nord de la carte).
 - Pêcher : bouton « Pêcher », E ou Espace (le bateau s'arrête et le pingouin lance sa ligne depuis le bastingage).
 - S'amarrer / ouvrir le port : bouton ⚓ ou P. Larguer les amarres : bouton ⛵ ou L.
-- À terre (ville des castors) : bouton 🚶 / ⛵ ou T, amarré au ponton de la ville de départ.
+- À terre (ville des castors) : bouton 🚶 / ⛵ ou T, amarré au ponton de la ville de départ. Entrer / sortir d'une maison : 🚪 ou E (Échap pour sortir).
+- À l'aquarium : ◀ ▶ (flèches, Q / D) pour changer de salle.
 - Inventaire : 🎒 ou I. Carnet : 📖 ou C. Menu : Échap ou ☰.
 
 ## État actuel et suite
 
-Fait (PR #1 à #18) : socle, moteur de dés, pêche animée, une carte par zone, 100 poissons, pingouin, ambiance et musique, menu, équipement visible, carnet des poissons, guide débutant. Puis : **monde ouvert** (une seule carte, navigation, bateau qui se transforme, ports et téléportation), **ouverture du marécage, des tropiques et du pôle** (60 poissons, décor, équilibrage), et **nouveau tracé** : lac au nord comme source du fleuve, rivière à l'ouest seulement, ville de départ tout à l'ouest. Puis sillage, mouettes, rebond du bateau, **poissons runiques**, **végétation des rives**, **monde vivant** (animaux et effets d'ambiance), gros yeux, **pontons et amarrage**, **inventaire** (places limitées, vente, équipement, habits du pingouin), **bancs de poissons** avec la boussole, **départ à une pièce** (dés pièce → d20), et **ville des castors** à pied.
+Fait (PR #1 à #18) : socle, moteur de dés, pêche animée, une carte par zone, 100 poissons, pingouin, ambiance et musique, menu, équipement visible, carnet des poissons, guide débutant. Puis : **monde ouvert** (une seule carte, navigation, bateau qui se transforme, ports et téléportation), **ouverture du marécage, des tropiques et du pôle** (60 poissons, décor, équilibrage), et **nouveau tracé** : lac au nord comme source du fleuve, rivière à l'ouest seulement, ville de départ tout à l'ouest. Puis sillage, mouettes, rebond du bateau, **poissons runiques**, **végétation des rives**, **monde vivant** (animaux et effets d'ambiance), gros yeux, **pontons et amarrage**, **inventaire** (places limitées, vente, équipement, habits du pingouin), **bancs de poissons** avec la boussole, **départ à une pièce** (dés pièce → d20), **ville des castors** à pied (à la place de la ville de départ), et **intérieurs des maisons** (boutiques, aquarium, chez soi).
 
 **Prochaines étapes :**
-1. Ouvrir les maisons de la ville des castors (boutique, chantier naval, aquarium, maison du pingouin, casino) ; la boutique remplacera la page `/labo`.
-2. Polish (modèles, animations, interface).
+1. Le casino « on verra plus tard » : pour l'instant il vend les dés. Décider s'il reste la boutique des dés.
+2. Retirer les achats de la page `/labo` quand les boutiques de la ville suffiront.
+3. Polish (modèles, animations, interface).
 
 ## Façon de travailler
 

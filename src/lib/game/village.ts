@@ -4,9 +4,9 @@ import type { MoveInput } from './movement';
 import { toLocal, type Box } from './hull';
 
 /**
- * La ville des castors, au nord de la rivière, entre la ville de départ et le
- * lac. On y va à pied depuis le ponton de la ville de départ, par un chemin qui
- * longe la rive. Tout est en bois : maisons en rondins, palissades, souches.
+ * La ville des castors : c'est la ville de départ, tout à l'ouest, juste au
+ * nord du ponton de la rivière. On y monte à pied depuis le ponton par un petit
+ * chemin. Tout est en bois : maisons en rondins, palissades, souches.
  *
  * Le pingouin à pied ne peut marcher que sur le ponton, le chemin et la place
  * du village (pas dans les maisons ni dans le totem du milieu).
@@ -29,16 +29,18 @@ export interface House {
 }
 
 /** Le centre de la place, où se dresse le totem. */
-export const PLAZA = { x: 101, z: 30, rx: 15, rz: 9 };
+export const PLAZA = { x: 40, z: 29, rx: 15, rz: 9 };
+/** Un point de la place, donné par rapport à son centre. */
+const rel = (dx: number, dz: number): Vec2 => ({ x: PLAZA.x + dx, z: PLAZA.z + dz });
 export const TOTEM_RADIUS = 2;
 
 /** Les cinq maisons, en arc au nord de la place, porte vers la place. */
 export const HOUSES: House[] = [
-	{ kind: 'bateaux', label: 'Chantier naval', note: 'Les bateaux se vendront ici bientôt.', x: 85, z: 30, width: 7, depth: 6, angle: 0.9 },
-	{ kind: 'aquarium', label: 'Grand aquarium', note: 'Bientôt, tes plus belles prises nageront ici.', x: 90.5, z: 19.5, width: 9, depth: 6.5, angle: 0.4 },
-	{ kind: 'pingouin', label: 'Maison du pingouin', note: 'Chez toi ! On pourra bientôt y entrer.', x: 101, z: 17.8, width: 8, depth: 6.5, angle: 0 },
-	{ kind: 'boutique', label: 'Boutique', note: 'La boutique ouvrira bientôt ses portes.', x: 111.5, z: 19.5, width: 7, depth: 6, angle: -0.4 },
-	{ kind: 'casino', label: 'Casino', note: 'Fermé pour l’instant… on verra plus tard !', x: 117, z: 30, width: 7, depth: 6, angle: -0.9 }
+	{ kind: 'bateaux', label: 'Chantier naval', note: 'Le castor du chantier vend les bateaux.', ...rel(-16, 0), width: 7, depth: 6, angle: 0.9 },
+	{ kind: 'aquarium', label: 'Grand aquarium', note: 'Fais don de tes poissons : ils nageront ici.', ...rel(-10.5, -10.5), width: 9, depth: 6.5, angle: 0.4 },
+	{ kind: 'pingouin', label: 'Maison du pingouin', note: 'Chez toi !', ...rel(0, -11.2), width: 8, depth: 6.5, angle: 0 },
+	{ kind: 'boutique', label: 'Magasin de pêche', note: 'Cannes, appâts et boussoles.', ...rel(10.5, -10.5), width: 7, depth: 6, angle: -0.4 },
+	{ kind: 'casino', label: 'Casino', note: 'Les dés, les pièces et leurs améliorations.', ...rel(16, 0), width: 7, depth: 6, angle: -0.9 }
 ];
 
 /**
@@ -49,10 +51,7 @@ export const HOUSES: House[] = [
 export const PATH: Vec2[] = [
 	{ x: 35, z: 53.6 },
 	{ x: 35, z: 49.5 },
-	{ x: 50, z: 49 },
-	{ x: 64, z: 49.5 },
-	{ x: 77, z: 47 },
-	{ x: 91, z: 42 },
+	{ x: 37.5, z: 43 },
 	{ x: PLAZA.x, z: PLAZA.z + PLAZA.rz - 1 }
 ];
 export const PATH_HALF_WIDTH = 1.5;
@@ -199,15 +198,15 @@ export const BEAVERS: Beaver[] = [
 	// Un grand tour de la place.
 	{ route: [0, 1, 2, 3, 4, 5].map((i) => around((i / 6) * Math.PI * 2, 10.5, 5.6)), pause: 1.2, speed: 1.6, log: false, size: 1, offset: 0 },
 	{ route: [0, 1, 2, 3, 4, 5].map((i) => around(-(i / 6) * Math.PI * 2 + 1, 7.5, 4.2)), pause: 2, speed: 1.3, log: true, size: 1.05, offset: 7 },
-	// Du chantier naval à la boutique, avec une bûche.
-	{ route: [{ x: 90, z: 32 }, { x: 96, z: 25.5 }, { x: 106, z: 25.5 }, { x: 112, z: 32 }, { x: 101, z: 35.5 }], pause: 1.6, speed: 1.5, log: true, size: 1, offset: 3 },
+	// Du chantier naval au casino, avec une bûche.
+	{ route: [rel(-11, 2), rel(-5, -4.5), rel(5, -4.5), rel(11, 2), rel(0, 5.5)], pause: 1.6, speed: 1.5, log: true, size: 1, offset: 3 },
 	// Devant l'aquarium, il regarde les poissons.
-	{ route: [{ x: 93, z: 25.5 }, { x: 96, z: 25 }, { x: 94.5, z: 27 }], pause: 3, speed: 1, log: false, size: 0.95, offset: 1.5 },
+	{ route: [rel(-8, -4.5), rel(-5, -5), rel(-6.5, -3)], pause: 3, speed: 1, log: false, size: 0.95, offset: 1.5 },
 	// Deux petits qui jouent près du totem.
 	{ route: [0, 1, 2, 3].map((i) => around((i / 4) * Math.PI * 2 + 0.4, 4, 3)), pause: 0.3, speed: 2.2, log: false, size: 0.65, offset: 0 },
 	{ route: [0, 1, 2, 3].map((i) => around((i / 4) * Math.PI * 2 + 0.4 + Math.PI, 4, 3)), pause: 0.3, speed: 2.2, log: false, size: 0.6, offset: 0.4 },
 	// Un castor qui accueille les visiteurs à l'entrée du village.
-	{ route: [{ x: 97.5, z: 36 }, { x: 104.5, z: 36 }], pause: 2.5, speed: 1.1, log: false, size: 1.1, offset: 5 }
+	{ route: [rel(-3.5, 6), rel(3.5, 6)], pause: 2.5, speed: 1.1, log: false, size: 1.1, offset: 5 }
 ];
 
 export interface BeaverPose {

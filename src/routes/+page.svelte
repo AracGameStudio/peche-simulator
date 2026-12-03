@@ -7,6 +7,9 @@
 	import FishBook from '$lib/components/FishBook.svelte';
 	import PortMenu from '$lib/components/PortMenu.svelte';
 	import InventoryPanel from '$lib/components/InventoryPanel.svelte';
+	import InteriorPanel from '$lib/components/village/InteriorPanel.svelte';
+	import LoadingDoor from '$lib/components/village/LoadingDoor.svelte';
+	import { AQUARIUM_ROOMS } from '$lib/game/aquarium';
 	import { setAmbienceZone, startAmbience } from '$lib/game/audio';
 	import { Game } from '$lib/game/game.svelte';
 	import { Keyboard } from '$lib/game/input.svelte';
@@ -22,6 +25,10 @@
 	let bookOpen = $state(false);
 	let portOpen = $state(false);
 	let inventoryOpen = $state(false);
+	/** Onglet de l'inventaire à l'ouverture (la garde-robe s'ouvre sur les habits). */
+	let inventoryTab = $state<'poissons' | 'equipement' | 'habits'>('poissons');
+	/** Passage d'une porte : nom du lieu affiché pendant le petit chargement. */
+	let loading = $state<string | null>(null);
 	/** On pilote seulement quand aucun menu n'est ouvert. */
 	const sailing = $derived(playing && !bookOpen && !portOpen && !inventoryOpen);
 
@@ -69,6 +76,7 @@
 	/** Touche I / bouton 🎒 : l'inventaire s'ouvre partout (le bateau s'arrête). */
 	function openInventory() {
 		if (!playing) return;
+		inventoryTab = 'poissons';
 		game.stop();
 		keyboard.reset();
 		inventoryOpen = true;
@@ -88,6 +96,31 @@
 		}
 	}
 
+	/**
+	 * Passer une porte de la ville des castors : écran de chargement, et à
+	 * mi-chemin on change de lieu (dedans, on ne voit plus que la pièce).
+	 */
+	const DOOR_TIME = 900;
+	function passDoor(label: string, change: () => void) {
+		if (loading) return;
+		keyboard.reset();
+		loading = label;
+		setTimeout(change, DOOR_TIME * 0.4);
+		setTimeout(() => (loading = null), DOOR_TIME);
+	}
+	function goInside() {
+		if (!sailing || !game.walker || !game.house || game.interior) return;
+		passDoor(game.house.label, () => game.enter());
+	}
+	function goOutside() {
+		if (!game.interior) return;
+		passDoor('Ville des castors', () => game.leave());
+	}
+	function openWardrobe() {
+		inventoryTab = 'habits';
+		inventoryOpen = true;
+	}
+
 	/** Touche L : larguer les amarres. */
 	function unmoor() {
 		if (!sailing || fishing.busy || game.walker) return;
@@ -105,7 +138,21 @@
 	});
 
 	function onkeydown(e: KeyboardEvent) {
-		if (!playing || bookOpen || portOpen || inventoryOpen) return;
+		if (!playing || bookOpen || portOpen || inventoryOpen || loading) return;
+		// Dans une maison : E ou Échap pour sortir, flèches pour changer de salle à l'aquarium.
+		if (game.interior) {
+			if ((e.code === 'KeyE' || e.code === 'Escape') && !e.repeat) goOutside();
+			else if (e.code === 'KeyI' && !e.repeat) openInventory();
+			else if (game.interior === 'aquarium' && (e.code === 'ArrowLeft' || e.code === 'KeyA' || e.code === 'ArrowRight' || e.code === 'KeyD')) {
+				const step = e.code === 'ArrowLeft' || e.code === 'KeyA' ? -1 : 1;
+				game.aquariumRoom = (game.aquariumRoom + step + AQUARIUM_ROOMS.length) % AQUARIUM_ROOMS.length;
+			}
+			return;
+		}
+		if (game.walker && game.house && e.code === 'KeyE' && !e.repeat) {
+			goInside();
+			return;
+		}
 		if (e.code === 'KeyI' && !e.repeat) {
 			openInventory();
 			return;
@@ -165,9 +212,15 @@
 		<Scene {game} {keyboard} {fishing} {sailing} />
 	</Canvas>
 	{#if playing}
-		<Hud {game} {fishing} onfish={fish} onport={openPort} onunmoor={unmoor} onshore={toggleShore} onmenu={() => (screen = 'menu')} onbook={() => ((bookOpen = true), keyboard.reset())} oninventory={openInventory} />
+		<Hud {game} {fishing} onfish={fish} onport={openPort} onunmoor={unmoor} onshore={toggleShore} onenter={goInside} onmenu={() => (screen = 'menu')} onbook={() => ((bookOpen = true), keyboard.reset())} oninventory={openInventory} />
+		{#if game.interior && !loading}
+			<InteriorPanel {game} onleave={goOutside} onwardrobe={openWardrobe} />
+		{/if}
 		{#if inventoryOpen}
-			<InventoryPanel {game} onclose={() => (inventoryOpen = false)} />
+			<InventoryPanel {game} initialTab={inventoryTab} onclose={() => (inventoryOpen = false)} />
+		{/if}
+		{#if loading}
+			<LoadingDoor label={loading} />
 		{/if}
 		{#if bookOpen}
 			<FishBook {game} onclose={() => (bookOpen = false)} />
