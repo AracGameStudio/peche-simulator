@@ -26,21 +26,30 @@ describe('map', () => {
 	});
 
 	it('finds the right zone in the middle of each area, and land elsewhere', () => {
-		expect(zonesAt(px(175, 103))).toEqual(['lac']);
+		expect(zonesAt(px(395, 50))).toEqual(['lac']);
+		expect(zonesAt(px(160, 118))).toEqual(['riviere']);
 		expect(zonesAt(px(400, 180))).toEqual(['fleuve']);
 		expect(zonesAt(px(400, 350))).toEqual(['mer']);
 		expect(zonesAt(px(100, 540))).toEqual(['ocean']);
 		expect(zonesAt(px(720, 250))).toEqual(['marecage']);
 		expect(zonesAt(px(450, 480))).toEqual(['tropiques']);
 		expect(zonesAt(px(400, 620))).toEqual(['pole']);
-		expect(zonesAt(px(700, 50))).toEqual([]); // la ville
+		expect(zonesAt(px(80, 50))).toEqual([]); // la ville de départ
+		expect(zonesAt(px(175, 103))).toEqual([]); // l'ancien lac
+		expect(zonesAt(px(728, 108))).toEqual([]); // l'ancienne rivière à l'est du fleuve
+		expect(zonesAt(px(400, 20))).toEqual(['lac']); // le haut du fleuve est devenu le lac
 		expect(zonesAt(px(585, 522))).toEqual([]); // l'île
 		expect(zonesAt(px(400, 670))).toEqual([]); // la banquise
 		expect(zonesAt(px(-10, 300))).toEqual([]); // hors de la carte
 	});
 
-	it('lets the river cross the fleuve (the lock)', () => {
-		expect(zonesAt(px(400, 104))).toEqual(['riviere', 'fleuve']);
+	it('follows the order of progression: the river flows into the lake, the lake feeds the fleuve', () => {
+		expect(zonesAt(px(330, 80))).toEqual(['riviere', 'lac']);
+		expect(zonesAt(px(400, 100))).toEqual(['lac', 'fleuve']);
+		// La rivière ne touche plus le fleuve.
+		for (const { at } of along([[8, 121], [90, 114], [160, 118], [230, 110], [290, 96], [335, 78]])) {
+			expect(zonesAt(at)).not.toContain('fleuve');
+		}
 	});
 
 	it('every port berth is in the water of its zone, with room for its boat', () => {
@@ -51,18 +60,19 @@ describe('map', () => {
 		}
 	});
 
-	it('a rowing boat can follow the whole river, from the town to the lake, through the lock', () => {
+	it('a rowing boat can follow the whole river, from the town to the lake', () => {
 		const canEnter = (z: ZoneId) => boatCanEnter(0, z);
 		const river = REGIONS.find((r) => r.zone === 'riviere')!.shape;
 		if (river.kind !== 'river') throw new Error('river shape expected');
 		const path: [number, number][] = river.points.map((q) => [q.x / WORLD_SCALE, q.z / WORLD_SCALE]);
-		path[path.length - 1] = [900, 123]; // on reste dans la carte
-		for (const { at, heading } of along(path.reverse())) {
+		path[0] = [14, 120]; // la barque reste dans la carte
+		for (const { at, heading } of along(path)) {
 			expect(shipFits({ ...at, heading }, 'riviere', canEnter)).toBe(true);
 		}
 	});
 
-	it('connects the fleuve to the sea, the sea to the ocean and to the marsh', () => {
+	it('connects the lake to the fleuve, the fleuve to the sea, the sea to the ocean and to the marsh', () => {
+		for (const { at } of along([[400, 60], [400, 180]])) expect(zonesAt(at).length).toBeGreaterThan(0);
 		for (const { at } of along([[400, 180], [400, 330]])) expect(zonesAt(at).length).toBeGreaterThan(0);
 		for (const { at } of along([[100, 300], [100, 520]])) expect(zonesAt(at).length).toBeGreaterThan(0);
 		for (const { at } of along([[560, 320], [700, 320]])) expect(zonesAt(at).length).toBeGreaterThan(0);

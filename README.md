@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-Puis ouvrir http://localhost:5173. On pilote son bateau avec ZQSD, WASD ou les flèches dans un monde ouvert (carte : [docs/carte-monde.png](docs/carte-monde.png)). Le bouton « Pêcher » (ou E / espace) arrête le bateau et lance la canne : les dés roulent au-dessus de la tête, s'arrêtent quand ça mord, et le poisson s'affiche selon sa rareté. Près d'un port, le bouton ⚓ (ou P) permet de se téléporter vers le port d'une autre zone débloquée. La partie est sauvegardée dans le navigateur (localStorage) toutes les 5 secondes et à la fermeture de l'onglet.
+Puis ouvrir http://localhost:5173. On pilote son bateau avec ZQSD, WASD ou les flèches dans un monde ouvert (carte : [docs/carte-monde.png](docs/carte-monde.png)). On part de la ville de départ, tout à l'ouest ; la rivière mène au lac, au nord, d'où descend le fleuve jusqu'à la mer. Le bouton « Pêcher » (ou E / espace) arrête le bateau et lance la canne : les dés roulent au-dessus de la tête, s'arrêtent quand ça mord, et le poisson s'affiche selon sa rareté. Près d'un port, le bouton ⚓ (ou P) permet de se téléporter vers le port d'une autre zone débloquée. La partie est sauvegardée dans le navigateur (localStorage) toutes les 5 secondes et à la fermeture de l'onglet.
 
 ## Règles de pêche
 

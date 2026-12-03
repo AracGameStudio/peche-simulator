@@ -61,6 +61,17 @@ describe('parseSave', () => {
 		expect(lake.ship).toEqual(shipAtPort('riviere'));
 	});
 
+	it('sends boats saved in water that no longer exists back to the port of their zone', () => {
+		// L'ancienne rivière à l'est du fleuve, l'ancien lac, et le haut du fleuve devenu lac.
+		const oldRiver = parseSave(JSON.stringify({ ...newGame(), ship: { x: 364, z: 54, heading: 0 } }));
+		expect(oldRiver.ship).toEqual(shipAtPort('riviere'));
+		const oldLake = parseSave(JSON.stringify({ ...newGame(), boat: 1, zone: 'lac', ship: { x: 87, z: 51, heading: 0 } }));
+		expect(oldLake.ship).toEqual(shipAtPort('lac'));
+		const topOfFleuve = parseSave(JSON.stringify({ ...newGame(), boat: 2, zone: 'fleuve', ship: { x: 200, z: 20, heading: -Math.PI / 2 } }));
+		expect(topOfFleuve.zone).toBe('fleuve');
+		expect(topOfFleuve.ship).toEqual(shipAtPort('fleuve'));
+	});
+
 	it('drops invalid equipment and dice', () => {
 		const bad = JSON.stringify({
 			...newGame(),

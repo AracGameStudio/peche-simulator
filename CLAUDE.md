@@ -46,7 +46,7 @@ Avant chaque PR : `npm run check` et `npm test` doivent passer.
   - `progression.ts` : enregistrer une prise, vendre, acheter, voyager.
   - `save.ts` : sauvegarde localStorage (version 3 : position du bateau sur la carte) avec migration des anciennes sauvegardes (v1 et v2 : bateau remis au port de sa zone).
   - `fishing.ts` + `fishing.svelte.ts` : déroulé d'une pêche (lancer, attente, ferrage, résultat).
-  - `map.ts` : **la carte du monde ouvert** (formes d'eau de chaque zone, terres, ports), tracée d'après `docs/carte-monde.png`. `zonesAt(x, z)` dit dans quelle(s) zone(s) on est.
+  - `map.ts` : **la carte du monde ouvert** (formes d'eau de chaque zone, terres, ports). `docs/carte-monde.png` en est l'image (générée depuis ce fichier) ; `docs/carte-monde-v1.png` est le dessin d'origine. `zonesAt(x, z)` dit dans quelle(s) zone(s) on est.
   - `navigation.ts` : pilotage du bateau (accélération, virage, collisions, blocage à l'entrée d'une zone fermée, changement de zone).
   - `world.ts` : apparence du bateau et de l'ambiance de chaque zone. `movement.ts` : direction des touches.
   - `decor.ts` : décor du monde (arbres, roseaux, maisons, rochers...), placé une fois pour toutes.
@@ -70,11 +70,11 @@ Conventions : la logique va dans `src/lib/game/` avec des tests, l'affichage dan
 
 ## Monde ouvert, zones et bateaux
 
-Toutes les zones sont sur une seule carte (`docs/carte-monde.png`, tracée dans `map.ts`). On navigue de l'une à l'autre sans changement de scène.
+Toutes les zones sont sur une seule carte (`docs/carte-monde.png`, tracée dans `map.ts`). On navigue de l'une à l'autre sans changement de scène. Le chemin suit l'ordre de progression : la **ville de départ** est tout à l'ouest, la **rivière** part de la ville et se jette dans le **lac**, au nord ; le lac est la source du **fleuve**, qui descend jusqu'à la **mer**.
 
 - **Le bateau se transforme** en celui de la zone où l'on entre (une gerbe d'écume masque le changement). Les zones se chevauchent un peu à leurs frontières : on garde son bateau tant qu'on est dans le chevauchement, pour ne pas changer sans arrêt.
 - **Une zone sans le bon bateau est bloquée** : le bateau s'arrête à la limite et un message dit quel bateau il faut.
-- **L'écluse** : la rivière traverse le fleuve. Une barque passe d'un côté à l'autre (vers le lac) sans entrer dans le fleuve, et une péniche qui descend le fleuve reste une péniche en croisant la rivière.
+- La rivière ne touche pas le fleuve : avec la barque, on bute à l'entrée du lac ; avec le bateau à moteur, on bute à l'entrée du fleuve. (Il y avait une écluse quand la rivière traversait le fleuve ; elle a disparu avec le nouveau tracé.)
 - **Ports** : un par zone. Près d'un port (bouton ⚓ ou touche P), on se téléporte vers le port d'une zone débloquée ; le bateau change à l'arrivée. Le menu du port accueillera la boutique.
 - **Acheter un bateau ne téléporte plus** : une annonce propose d'aller au port de la nouvelle zone.
 
@@ -125,7 +125,7 @@ Note : la demande initiale disait « péniche sur l'océan ». Une péniche est 
 
 ## État actuel et suite
 
-Fait (PR #1 à #8) : socle, moteur de dés, pêche animée, une carte par zone, 100 poissons, pingouin, ambiance et musique, menu, équipement visible, carnet des poissons, guide débutant. Puis : **monde ouvert** (une seule carte, navigation, bateau qui se transforme, ports et téléportation, écluse), et **ouverture du marécage, des tropiques et du pôle** (60 poissons, décor, équilibrage).
+Fait (PR #1 à #8) : socle, moteur de dés, pêche animée, une carte par zone, 100 poissons, pingouin, ambiance et musique, menu, équipement visible, carnet des poissons, guide débutant. Puis : **monde ouvert** (une seule carte, navigation, bateau qui se transforme, ports et téléportation), **ouverture du marécage, des tropiques et du pôle** (60 poissons, décor, équilibrage), et **nouveau tracé** : lac au nord comme source du fleuve, rivière à l'ouest seulement, ville de départ tout à l'ouest.
 
 **Prochaines étapes :**
 1. La boutique dans le menu des ports (aujourd'hui on achète dans la page `/labo`).

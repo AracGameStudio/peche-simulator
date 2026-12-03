@@ -16,9 +16,10 @@ describe('decor', () => {
 		}
 	});
 
-	it('has a town, a lock and a few hundred trees', () => {
+	it('has a town, mountains and a few hundred trees, including a forest in the east', () => {
 		expect(decor.filter((d) => d.kind === 'house')).toHaveLength(12);
-		expect(decor.filter((d) => d.kind === 'gate')).toHaveLength(2);
+		expect(decor.filter((d) => d.kind === 'mountain')).toHaveLength(6);
+		expect(decor.filter((d) => (d.kind === 'tree' || d.kind === 'pine') && d.x > 240 && d.z < 100).length).toBeGreaterThan(40);
 		expect(decor.filter((d) => d.kind === 'lily').length).toBeGreaterThan(30);
 		expect(decor.filter((d) => d.kind === 'deadtree').length).toBeGreaterThan(5);
 		expect(decor.filter((d) => d.kind === 'penguin')).toHaveLength(9);
