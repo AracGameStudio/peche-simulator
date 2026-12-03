@@ -15,11 +15,11 @@ Puis ouvrir http://localhost:5173. On pilote son bateau avec ZQSD, WASD ou les f
 
 ## Règles de pêche
 
-1. On lance ses dés (au départ 2d6). L'appât relance le plus mauvais dé, on garde le meilleur résultat.
+1. On lance ses dés (au départ une seule pièce : 1 ou 2). L'appât relance le plus mauvais dé, on garde le meilleur résultat.
 2. Score = somme des dés + bonus de la canne.
 3. Score effectif = score − difficulté de la zone. Il décide de la rareté : commun, peu commun, rare, épique, légendaire.
 4. Chaque zone (8 en tout) a 20 poissons (6 communs, 5 peu communs, 4 rares, 3 épiques, 2 légendaires). Dans une rareté, les premiers sortent plus souvent et valent moins. Valeur : valeur de la rareté × multiplicateur de la zone × 0,8 à 1,4. La liste est dans `src/lib/game/species.ts`. Chaque poisson est un modèle 3D low poly (voir « Affichage des poissons »).
-5. On vend, et on achète : améliorer un dé (d4 → d6 → … → d20), ajouter un dé (6 max), canne, appât, bateau (débloque rivière → lac → fleuve → mer → océan, puis marécage avec le cargo, tropiques et pôle avec le chalutier). Toutes les zones sont sur la même carte : en entrant dans une zone, le bateau se transforme en celui de la zone (barque, bateau à moteur, péniche, cargo, chalutier hauturier...). Sans le bon bateau, on bute à la limite de la zone et un message dit lequel il faut. Le marécage est une zone annexe, plus facile que la mer ; les tropiques puis le pôle sont les défis de fin de partie, après l'océan.
+5. On vend, et on achète : améliorer un dé (pièce → d4 → d6 → … → d20), ajouter un dé, qui est toujours une pièce (6 max), canne, appât, bateau (débloque rivière → lac → fleuve → mer → océan, puis marécage avec le cargo, tropiques et pôle avec le chalutier). Toutes les zones sont sur la même carte : en entrant dans une zone, le bateau se transforme en celui de la zone (barque, bateau à moteur, péniche, cargo, chalutier hauturier...). Sans le bon bateau, on bute à la limite de la zone et un message dit lequel il faut. Le marécage est une zone annexe, plus facile que la mer ; les tropiques puis le pôle sont les défis de fin de partie, après l'océan.
 
 ## Poissons runiques
 

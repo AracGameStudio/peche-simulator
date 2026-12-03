@@ -6,7 +6,11 @@
 	const look = $derived(dieLook(faces));
 </script>
 
-{#if look.shape === 'tetra'}
+{#if look.shape === 'coin'}
+	<!-- Pièce : un disque doré avec un rebord -->
+	<T.Mesh rotation.x={0.35} castShadow><T.CylinderGeometry args={[size * 0.95, size * 0.95, size * 0.22, 16]} /><T.MeshStandardMaterial color={look.color} flatShading metalness={0.5} roughness={0.35} /></T.Mesh>
+	<T.Mesh rotation.x={0.35} position.y={0.001}><T.CylinderGeometry args={[size * 0.62, size * 0.62, size * 0.24, 16]} /><T.MeshStandardMaterial color="#c48d2c" flatShading metalness={0.5} roughness={0.35} /></T.Mesh>
+{:else if look.shape === 'tetra'}
 	<T.Mesh castShadow><T.TetrahedronGeometry args={[size * 1.2, 0]} /><T.MeshStandardMaterial color={look.color} flatShading /></T.Mesh>
 {:else if look.shape === 'cube'}
 	<T.Mesh castShadow><T.BoxGeometry args={[size * 1.3, size * 1.3, size * 1.3]} /><T.MeshStandardMaterial color={look.color} flatShading /></T.Mesh>

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buy, canEnter, castLine, inventoryValue, sellAll, teleport, upgradeOffers } from './progression';
 import { newGame } from './save';
 import { BOATS, RODS, ZONES, addDieCost } from './data';
+import { fish } from './dice';
 import { simulate } from './simulate';
 import { fishingSpot } from './world';
 import { shipAtPort } from './navigation';
@@ -54,7 +55,7 @@ describe('buy', () => {
 		expect(state.money).toBe(5);
 	});
 
-	it('upgrades the smallest die and adds d4 dice', () => {
+	it('upgrades the smallest die and adds coins', () => {
 		const state = newGame();
 		state.money = 1_000_000;
 		state.dice = [8, 6];
@@ -63,7 +64,7 @@ describe('buy', () => {
 		const cost = addDieCost(2);
 		const before = state.money;
 		buy(state, 'addDie');
-		expect(state.dice).toEqual([8, 8, 4]);
+		expect(state.dice).toEqual([8, 8, 2]);
 		expect(before - state.money).toBe(cost);
 	});
 
@@ -89,6 +90,29 @@ describe('buy', () => {
 		state.boat = BOATS.length - 1;
 		expect(upgradeOffers(state).find((o) => o.id === 'boat')?.cost).toBeNull();
 		expect(buy(state, 'boat')).toBe(false);
+	});
+});
+
+describe('pièce', () => {
+	it('starts with a single coin and climbs it step by step up to a d20', () => {
+		const state = newGame();
+		expect(state.dice).toEqual([2]);
+		state.money = 1e9;
+		const seen: number[] = [];
+		while (buy(state, 'upgradeDie') && state.dice.length === 1) seen.push(state.dice[0]);
+		expect(seen).toEqual([4, 6, 8, 10, 12, 20]);
+		expect(upgradeOffers(state).find((o) => o.id === 'upgradeDie')?.cost).toBeNull();
+		expect(upgradeOffers(state).find((o) => o.id === 'addDie')?.label).toContain('pièce');
+	});
+
+	it('a coin rolls only 1 or 2', () => {
+		const values = new Set<number>();
+		const rng = (() => {
+			let x = 7;
+			return () => ((x = (x * 16807) % 2147483647) / 2147483647);
+		})();
+		for (let i = 0; i < 200; i++) values.add(fish({ dice: [2], rod: 0, bait: 0 }, 'riviere', rng).roll.values[0]);
+		expect([...values].sort()).toEqual([1, 2]);
 	});
 });
 

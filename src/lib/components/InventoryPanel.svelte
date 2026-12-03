@@ -9,7 +9,7 @@
 	import { canSell, inventoryCapacity, inventoryCount, inventoryValue, sellAll, sellFish } from '$lib/game/progression';
 	import { equipBait, equipDie, equipRod, unequipBait, unequipDie, unequipRod } from '$lib/game/equipment';
 	import { CLOTHES, SLOT_LABELS, takeOff, wear, type ClothingSlot } from '$lib/game/wardrobe';
-	import { ROD_LOOKS, dieLook } from '$lib/game/gear';
+	import { ROD_LOOKS, dieLook, dieName } from '$lib/game/gear';
 	import FishThumb from './fish/FishThumb.svelte';
 	import PenguinPreview from './PenguinPreview.svelte';
 	import type { Game } from '$lib/game/game.svelte';
@@ -212,7 +212,7 @@
 							title={game.data.dice.length <= 1 ? 'Il faut au moins un dé pour pêcher' : 'Ranger ce dé dans le sac'}
 							onclick={() => act(() => unequipDie(game.data, i))}
 						>
-							d{faces} <small>ranger</small>
+							{dieName(faces)} <small>ranger</small>
 						</button>
 					{/each}
 				</div>
@@ -220,7 +220,7 @@
 					<span class="label">Dans le sac</span>
 					{#each game.data.spareDice as faces, i (i)}
 						<button class="die spare" style:--die={dieLook(faces).color} title="Lancer aussi ce dé" onclick={() => act(() => equipDie(game.data, i))}>
-							d{faces} <small>sortir</small>
+							{dieName(faces)} <small>sortir</small>
 						</button>
 					{:else}
 						<span class="muted">vide</span>
