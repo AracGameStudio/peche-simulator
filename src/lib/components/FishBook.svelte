@@ -9,6 +9,8 @@
 	import { SEX_LABEL, SEX_SYMBOL, formatLength, formatWeight } from '$lib/game/measures';
 	import type { Game } from '$lib/game/game.svelte';
 	import { fishValue } from '$lib/game/dice';
+	import { bookEntry } from '$lib/game/book';
+	import { labo } from '$lib/game/labo.svelte';
 
 	let { game, onclose }: { game: Game; onclose: () => void } = $props();
 
@@ -22,6 +24,9 @@
 	const log = $derived(detail ? [...(game.data.log[detail.id] ?? [])].reverse().slice(0, 10) : []);
 	/** Poissons runiques pêchés pour l'espèce ouverte. */
 	const runics = $derived(detail ? (game.data.runics[detail.id] ?? 0) : 0);
+	/** Ce que le carnet montre d'une espèce (tout, avec « Tout voir dans le carnet » du Labo). */
+	const entry = (id: string) => bookEntry(id, game.data.journal, game.data.runics, labo.revealBook);
+	const shown = $derived(detail ? entry(detail.id) : null);
 	/** Version montrée dans la fenêtre 3D : runique si on en a pêché un et qu'on l'a choisie. */
 	let showRunic = $state(false);
 	$effect(() => {
@@ -50,19 +55,23 @@
 			<button class="close" onclick={onclose} aria-label="Fermer">✕</button>
 		</header>
 
+		{#if labo.revealBook}
+			<p class="labo-note">🔬 Mode Labo : tous les poissons sont visibles. Les compteurs restent ceux de ta partie, rien n'est ajouté à ta sauvegarde.</p>
+		{/if}
+
 		{#if detail}
 			{@const info = RARITY_INFO[detail.rarity]}
 			<div class="detail" style:--rarity={info.color}>
 				<button class="back" onclick={() => (selected = null)}>← Retour</button>
 				<div class="hero">
 					<!-- Modèle 3D complet, seulement pour le poisson ouvert ; ombre chinoise s'il n'est pas encore pêché. -->
-					<div class="hero-fish"><FishViewer species={detail} silhouette={!caught} runic={showRunic && runics > 0} /></div>
+					<div class="hero-fish"><FishViewer species={detail} silhouette={!shown?.visible} runic={showRunic && !!shown?.runicVisible} /></div>
 					<div>
 						<span class="tag">{info.label}</span>
 						{#if runics}<span class="runic-badge" title="Tu as pêché sa version runique">✨ Runique</span>{/if}
-						<h3>{caught ? detail.name : '???'}</h3>
+						<h3>{shown?.visible ? detail.name : '???'}</h3>
 						<p class="muted">{ZONES[detail.zone].label} · {MAPS[detail.zone].boatName}</p>
-						{#if runics}
+						{#if shown?.runicVisible}
 							<div class="versions" role="group" aria-label="Version montrée">
 								<button class:current={!showRunic} onclick={() => (showRunic = false)}>Normal</button>
 								<button class:current={showRunic} onclick={() => (showRunic = true)}>✨ Runique</button>
@@ -127,11 +136,11 @@
 			</nav>
 			<div class="grid">
 				{#each speciesIn(zone) as s (s.id)}
-					{@const n = game.data.journal[s.id] ?? 0}
-					<button class="entry" class:unknown={!n} style:--rarity={RARITY_INFO[s.rarity].color} onclick={() => (selected = s.id)}>
+					{@const e = entry(s.id)}
+					<button class="entry" class:unknown={!e.visible} class:labo={e.revealedByLabo} style:--rarity={RARITY_INFO[s.rarity].color} onclick={() => (selected = s.id)}>
 						<FishThumb species={s} width={96} height={58} />
 						{#if game.data.runics[s.id]}<span class="runic-mark" title="Version runique pêchée">✨</span>{/if}
-						<span>{n ? s.name : '???'}</span>
+						<span>{e.visible ? s.name : '???'}</span>
 					</button>
 				{/each}
 			</div>
@@ -275,6 +284,19 @@
 	}
 	.unknown :global(img) {
 		filter: brightness(0) opacity(0.3);
+	}
+	/* Dévoilé par le Labo sans avoir été pêché : bordure en pointillés. */
+	.entry.labo {
+		outline: 2px dashed #b9a7e8;
+		outline-offset: -4px;
+	}
+	.labo-note {
+		margin: 10px 0 0;
+		padding: 6px 12px;
+		border-radius: 12px;
+		background: #efe6ff;
+		color: #4a2f86;
+		font-size: 0.85rem;
 	}
 	.entry.unknown span {
 		color: #a89f8c;

@@ -139,6 +139,9 @@
 			<label title="Pour tester l'effet runique, ici et dans le jeu (via « Retour au jeu »). Pas sauvegardé : se décoche au rechargement de la page.">
 				<input type="checkbox" bind:checked={labo.forceRunic} /> Forcer les poissons runiques
 			</label>
+			<label title="Pour observer les 160 poissons (et leur version runique) dans le carnet du jeu (via « Retour au jeu »). Affichage seulement : la sauvegarde ne change pas. Se décoche au rechargement de la page.">
+				<input type="checkbox" bind:checked={labo.revealBook} /> Tout voir dans le carnet
+			</label>
 			{#if !autoSell}
 				<button onclick={() => act(() => sellAll(game))} disabled={pending === 0}>Vendre ({money(pending)} 🪙)</button>
 			{/if}

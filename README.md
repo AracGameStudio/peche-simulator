@@ -39,6 +39,7 @@ Tous les chiffres sont dans `src/lib/game/data.ts`. La page `/labo` (qui sert au
 - Bouton 📖 ou touche `C` en jeu : les 160 poissons, rangés par zone (silhouette tant qu'ils ne sont pas pêchés), avec pour chacun la taille et le poids de référence, le nombre de prises, mâles et femelles, les records et les 10 dernières prises.
 - Chaque poisson pêché a un sexe, une taille et un poids tirés autour de sa référence (`src/lib/game/measures.ts`) : taille ±18 % environ, femelles un peu plus grandes, poids proportionnel au cube de la taille avec un facteur d'embonpoint.
 - Le plus long, le plus court, le plus lourd et le plus léger de chaque espèce sont des records : les battre déclenche le tampon « RECORD ! », des confettis et un carillon. La première prise d'une espèce ne compte pas comme record.
+- Pour observer tous les poissons sans les pêcher : dans `/labo`, cocher « Tout voir dans le carnet », puis revenir au jeu par « Retour au jeu ». Les 160 espèces s'affichent (bordure en pointillés pour celles pas encore pêchées), avec leur modèle 3D et leur version runique. C'est un simple affichage : les compteurs et la sauvegarde ne changent pas, et la case se décoche au rechargement.
 - La sauvegarde garde les stats par espèce, les 50 dernières prises et le nombre de poissons runiques pêchés par espèce.
 
 ## Affichage des poissons
