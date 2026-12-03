@@ -2,14 +2,14 @@
 	import { untrack } from 'svelte';
 	import type { Game } from '$lib/game/game.svelte';
 	import type { Fishing } from '$lib/game/fishing.svelte';
-	import { BOATS, RARITY_INFO, ZONES, type ZoneId } from '$lib/game/data';
-	import { canEnter, inventoryValue, sellAll, teleport, zonesUnlockedBy } from '$lib/game/progression';
+	import { BOATS, RARITY_INFO, RUNIC, ZONES, type ZoneId } from '$lib/game/data';
+	import { canEnter, inventoryCount, inventoryValue, sellAll, teleport, zonesUnlockedBy } from '$lib/game/progression';
 	import { PORTS } from '$lib/game/map';
 	import { MAPS } from '$lib/game/world';
 	import FishViewer from './fish/FishViewer.svelte';
 	import { captionFor } from '$lib/game/captions';
 	import { RECORD_LABELS, SEX_LABEL, SEX_SYMBOL, formatLength, formatWeight } from '$lib/game/measures';
-	import { JUMP_TIME, secondsSinceReveal } from '$lib/game/fishing';
+	import { JUMP_TIME } from '$lib/game/fishing';
 	import { isMusicOff, isMuted, setMusicOff, setMuted } from '$lib/game/audio';
 
 	let {
@@ -40,11 +40,19 @@
 		new Date(timestamp).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 	const money = (n: number) => Math.floor(n).toLocaleString('fr-FR');
 
-	const fishCount = $derived(Object.values(game.data.inventory).reduce((a, b) => a + b, 0));
-	const pending = $derived(inventoryValue(game.data.inventory));
+	const fishCount = $derived(inventoryCount(game.data));
+	const pending = $derived(inventoryValue(game.data.inventory, game.data.runicInventory));
+
+	// Confettis runiques : violets et dorés, plus nombreux et qui tombent plus longtemps.
+	const RUNIC_CONFETTI = Array.from({ length: 48 }, (_, i) => ({
+		x: (i * 29 + 7) % 100,
+		delay: (i % 12) * 0.09,
+		color: ['#a259ff', '#f5c518', '#d9b8ff', '#ffe9a8', '#7a3df0'][i % 5],
+		rotate: (i * 61) % 360
+	}));
 	// La bulle arrive quand le poisson retombe dans les nageoires du pingouin.
 	const showResult = $derived(
-		fishing.timeline.phase === 'result' && fishing.current !== null && secondsSinceReveal(fishing.timeline) >= JUMP_TIME
+		fishing.timeline.phase === 'result' && fishing.current !== null && fishing.sinceReveal >= JUMP_TIME
 	);
 	let muted = $state(isMuted());
 	function toggleSound() {
@@ -151,6 +159,18 @@
 	</div>
 
 	{#if showResult && fishing.current}
+		{#if fishing.current.runic}
+			<!-- Poisson runique : bannière et pluie de confettis violets et dorés. -->
+			<div class="runic-party" class:with-record={fishing.records.length > 0}>
+				<div class="confetti" aria-hidden="true">
+					{#each RUNIC_CONFETTI as p, i (i)}
+						<i class="runic-bit" style:left="{p.x}%" style:background={p.color} style:animation-delay="{p.delay}s" style:--r="{p.rotate}deg"></i>
+					{/each}
+				</div>
+				<div class="runic-banner">✨ Poisson runique ! ✨</div>
+				<div class="runic-value">Valeur ×{RUNIC.valueMultiplier}</div>
+			</div>
+		{/if}
 		{#if fishing.records.length}
 			<!-- Record personnel : tampon « RECORD ! » et pluie de confettis. -->
 			<div class="record">
@@ -174,13 +194,14 @@
 	{#if fishing.current}
 		{@const c = fishing.current}
 		{@const info = RARITY_INFO[c.rarity]}
-		<div class="catch rarity-{c.rarity}" class:shown={showResult} style:--rarity={info.color} aria-hidden={!showResult}>
+		<div class="catch rarity-{c.rarity}" class:runic={c.runic} class:shown={showResult} style:--rarity={info.color} aria-hidden={!showResult}>
 			<div class="sprite">
-				<FishViewer species={showResult ? c.species : null} lengthCm={c.measure.length} />
+				<FishViewer species={showResult ? c.species : null} lengthCm={c.measure.length} runic={c.runic} />
 			</div>
 			<div class="text">
 				<div class="tags">
 					<span class="rarity">{info.label}</span>
+					{#if c.runic}<span class="runic-tag">✨ Runique</span>{/if}
 					{#if fishing.isNew}<span class="new">Nouveau !</span>{/if}
 				</div>
 				<div class="name">{c.fishName} !</div>
@@ -191,7 +212,7 @@
 				<div class="caption">{captionFor(c.rarity, c.score + c.fishName.length)}</div>
 				<div class="details">
 					Score {c.score}{#if ZONES[c.zone].difficulty} (−{ZONES[c.zone].difficulty} {ZONES[c.zone].label}){/if}
-					· 🪙 {money(c.value)}
+					· 🪙 {money(c.value)}{#if c.runic}&nbsp;(×{RUNIC.valueMultiplier}){/if}
 				</div>
 			</div>
 		</div>
@@ -497,6 +518,100 @@
 		animation:
 			pop 0.35s cubic-bezier(0.2, 1.6, 0.5, 1),
 			glow 1.2s ease-in-out infinite alternate;
+	}
+	/* Poisson runique */
+	.runic-party {
+		position: absolute;
+		top: 9%;
+		left: 0;
+		right: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 6px;
+		pointer-events: none;
+	}
+	/* Avec un record en même temps, le tampon RECORD passe sous la bannière, en plus petit, pour laisser voir le poisson. */
+	.runic-party.with-record + .record {
+		top: 25%;
+	}
+	.runic-party.with-record + .record .stamp {
+		font-size: clamp(1.8rem, 5vw, 2.6rem);
+	}
+	.runic-banner {
+		font-size: clamp(2rem, 7vw, 3.6rem);
+		font-weight: 900;
+		color: #f3e6ff;
+		-webkit-text-stroke: 3px #3b1670;
+		text-shadow:
+			0 5px 0 #3b1670,
+			0 0 22px #a259ff,
+			0 0 44px #a259ff;
+		animation:
+			runic-in 0.6s cubic-bezier(0.2, 1.8, 0.4, 1) both,
+			runic-glow 0.62s ease-in-out 0.6s infinite alternate;
+	}
+	.runic-value {
+		padding: 4px 14px;
+		border-radius: 999px;
+		background: #3b1670;
+		color: #ffe9a8;
+		font-weight: 900;
+		text-shadow: none;
+		border: 3px solid #f5c518;
+		animation: rise-in 0.4s 0.35s both;
+	}
+	.confetti i.runic-bit {
+		width: 9px;
+		height: 9px;
+		border-radius: 2px;
+		transform: rotate(45deg);
+		box-shadow: 0 0 8px currentColor;
+		animation: fall 3.6s ease-in both;
+	}
+	@keyframes runic-in {
+		from {
+			opacity: 0;
+			transform: scale(0.2) rotate(-8deg);
+		}
+	}
+	@keyframes runic-glow {
+		from {
+			transform: scale(1);
+			filter: brightness(1);
+		}
+		to {
+			transform: scale(1.07);
+			filter: brightness(1.35);
+		}
+	}
+	.runic-tag {
+		padding: 2px 8px;
+		border-radius: 999px;
+		background: linear-gradient(90deg, #7a3df0, #c58cff);
+		color: #fff;
+		font-weight: 800;
+		font-size: 0.72rem;
+	}
+	.catch.runic {
+		border-color: #a259ff;
+		background: linear-gradient(135deg, #fffaf0 60%, #f1e4ff);
+	}
+	.catch.runic::after {
+		border-color: #a259ff;
+	}
+	.catch.shown.runic {
+		animation:
+			pop 0.35s cubic-bezier(0.2, 1.6, 0.5, 1),
+			runic-bubble 0.9s ease-in-out infinite alternate;
+	}
+	@keyframes runic-bubble {
+		from {
+			box-shadow: 0 0 14px #a259ff;
+		}
+		to {
+			box-shadow: 0 0 38px #c58cff, 0 0 8px #f5c518;
+		}
 	}
 	.bottom {
 		position: absolute;

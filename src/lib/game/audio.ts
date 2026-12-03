@@ -179,6 +179,65 @@ export function playCatchJingle(rarity: Rarity) {
 	}
 }
 
+/**
+ * Fanfare du poisson runique (composée pour le jeu) : un souffle magique qui
+ * monte, une cascade lydienne (la quarte augmentée donne la couleur
+ * « enchantée »), un petit motif joyeux sautillant, puis un grand accord
+ * majeur 7 qui tient sous une pluie de clochettes. Environ 2,5 s.
+ */
+export function playRunicJingle() {
+	if (!context || !master) return;
+	const ctx = context;
+	const start = ctx.currentTime + 0.05;
+
+	// Souffle qui monte : bruit filtré dont la fréquence grimpe.
+	const noise = ctx.createBufferSource();
+	noise.buffer = noiseBuffer(ctx, 1);
+	const sweep = ctx.createBiquadFilter();
+	sweep.type = 'bandpass';
+	sweep.Q.value = 6;
+	sweep.frequency.setValueAtTime(400, start);
+	sweep.frequency.exponentialRampToValueAtTime(6000, start + 0.55);
+	const swoosh = ctx.createGain();
+	swoosh.gain.setValueAtTime(0.0001, start);
+	swoosh.gain.exponentialRampToValueAtTime(0.25, start + 0.35);
+	swoosh.gain.exponentialRampToValueAtTime(0.0001, start + 0.7);
+	noise.connect(sweep).connect(swoosh).connect(master);
+	noise.start(start);
+	noise.stop(start + 0.75);
+
+	// Cascade lydienne (do ré mi fa# sol la si do), très rapide.
+	const LYDIAN = [0, 2, 4, 6, 7, 9, 11, 12, 14, 16];
+	LYDIAN.forEach((step, i) => {
+		tone(ctx, 72 + step, start + i * 0.045, 0.2, 0.07, 'triangle');
+		tone(ctx, 84 + step, start + i * 0.045, 0.12, 0.025, 'sine');
+	});
+
+	// Motif sautillant : sol, si, ré... et un grand mi en haut.
+	const motif = start + LYDIAN.length * 0.045 + 0.06;
+	const MOTIF: [number, number, number][] = [
+		[79, 0, 0.12],
+		[83, 0.13, 0.12],
+		[86, 0.26, 0.1],
+		[83, 0.38, 0.08],
+		[86, 0.47, 0.1],
+		[88, 0.6, 0.7]
+	];
+	for (const [note, at, length] of MOTIF) {
+		tone(ctx, note, motif + at, length, 0.05, 'square');
+		tone(ctx, note - 12, motif + at, length, 0.09, 'triangle');
+	}
+
+	// Grand accord do majeur 7 (avec la quarte augmentée) qui tient.
+	const chord = motif + 0.6;
+	for (const note of [48, 60, 64, 67, 71, 78]) tone(ctx, note, chord, 1.5, 0.055, 'triangle');
+	tone(ctx, 88 + 12, chord, 1.2, 0.02, 'sine');
+
+	// Pluie de clochettes (motif fixe : toujours la même fanfare).
+	const BELLS = [96, 100, 103, 98, 102, 107, 100, 105, 103, 108, 101, 106];
+	BELLS.forEach((note, i) => tone(ctx, note, chord + 0.08 + i * 0.09, 0.25, 0.022, 'sine'));
+}
+
 /* ------------------------------------------------------------------ */
 /* Ambiance : eau et mouettes selon la zone                            */
 /* ------------------------------------------------------------------ */

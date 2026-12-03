@@ -3,7 +3,7 @@
 	import type { BufferGeometry } from 'three';
 	import { Vector3 } from 'three';
 	import { CAST_DISTANCE } from '$lib/game/world';
-	import { JUMP_TIME, catchPose, secondsSinceReveal } from '$lib/game/fishing';
+	import { JUMP_TIME, catchPose } from '$lib/game/fishing';
 	import { BAIT_KINDS, ROD_LOOKS } from '$lib/game/gear';
 	import BaitModel from './BaitModel.svelte';
 	import type { Game } from '$lib/game/game.svelte';
@@ -24,10 +24,10 @@
 	const progress = $derived(fishing.timeline.progress);
 	/** La canne est sortie du lancer jusqu'à ce que le poisson jaillisse. */
 	const holdingRod = $derived(
-		phase === 'casting' || phase === 'waiting' || phase === 'reeling' || (phase === 'result' && secondsSinceReveal(fishing.timeline) < JUMP_TIME * 0.5)
+		phase === 'casting' || phase === 'waiting' || phase === 'reeling' || (phase === 'result' && fishing.sinceReveal < JUMP_TIME * 0.5)
 	);
 	/** Ailerons levés pour présenter la prise : 0 = pose normale, 1 = bras en l'air (fishing.catchPose). */
-	const arms = $derived(phase === 'result' && fishing.current ? catchPose(secondsSinceReveal(fishing.timeline), fishing.current.rarity).arms : 0);
+	const arms = $derived(phase === 'result' && fishing.current ? catchPose(fishing.sinceReveal, fishing.current.rarity, fishing.current.runic).arms : 0);
 	/** Le pingouin brandit sa prise au-dessus de sa tête. */
 	const celebrating = $derived(arms > 0);
 

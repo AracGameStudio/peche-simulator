@@ -1,4 +1,4 @@
-import { CATCH_ANIMATION, type Rarity } from './data';
+import { CATCH_ANIMATION, RUNIC, type Rarity } from './data';
 
 /**
  * Déroulé d'une partie de pêche, en secondes depuis le clic sur « Pêcher » :
@@ -18,6 +18,11 @@ export const REVEAL_DELAY = 0.25;
 /** Durée d'affichage du résultat (présentation du poisson et bulle) si on ne relance pas. */
 export const RESULT_TIME = CATCH_ANIMATION.duration;
 
+/** Durée de la présentation d'une prise : plus longue pour un poisson runique. */
+export function resultDuration(runic = false): number {
+	return CATCH_ANIMATION.duration + (runic ? RUNIC.extraDuration : 0);
+}
+
 export function randomWait(rng: () => number = Math.random): number {
 	return MIN_WAIT + rng() * (MAX_WAIT - MIN_WAIT);
 }
@@ -34,7 +39,7 @@ export interface FishingTimeline {
 	stoppedDice: number;
 }
 
-export function timelineAt(elapsed: number, wait: number, diceCount: number): FishingTimeline {
+export function timelineAt(elapsed: number, wait: number, diceCount: number, resultTime = RESULT_TIME): FishingTimeline {
 	if (elapsed < 0) return { phase: 'idle', progress: 0, stoppedDice: 0 };
 	if (elapsed < CAST_TIME) return { phase: 'casting', progress: elapsed / CAST_TIME, stoppedDice: 0 };
 
@@ -49,7 +54,7 @@ export function timelineAt(elapsed: number, wait: number, diceCount: number): Fi
 	}
 
 	t -= reel;
-	if (t < RESULT_TIME) return { phase: 'result', progress: t / RESULT_TIME, stoppedDice: diceCount };
+	if (t < resultTime) return { phase: 'result', progress: t / resultTime, stoppedDice: diceCount };
 	return { phase: 'idle', progress: 0, stoppedDice: diceCount };
 }
 
@@ -63,9 +68,12 @@ export const JUMP_TIME = CATCH_ANIMATION.entry;
 /** Les dés restent affichés un instant après la prise, puis laissent la place au poisson. */
 export const DICE_LINGER = 0.6;
 
-/** Secondes écoulées depuis la révélation de la prise (0 hors de la phase résultat). */
-export function secondsSinceReveal(timeline: FishingTimeline): number {
-	return timeline.phase === 'result' ? timeline.progress * RESULT_TIME : 0;
+/**
+ * Secondes écoulées depuis la révélation de la prise (0 hors de la phase résultat).
+ * `resultTime` : la durée passée à timelineAt (resultDuration(runic)).
+ */
+export function secondsSinceReveal(timeline: FishingTimeline, resultTime = RESULT_TIME): number {
+	return timeline.phase === 'result' ? timeline.progress * resultTime : 0;
 }
 
 export type CatchStage = 'jump' | 'show' | 'exit' | 'gone';
@@ -89,11 +97,13 @@ const easeOut = (x: number) => 1 - (1 - x) * (1 - x);
 const easeOutBack = (x: number) => 1 + 2.7 * Math.pow(x - 1, 3) + 1.7 * Math.pow(x - 1, 2);
 
 /**
- * Pose de l'animation de prise, `t` secondes après la révélation du poisson.
+ * Pose de l'animation de prise, `t` secondes après la révélation du poisson
+ * (présentation prolongée de RUNIC.extraDuration pour un poisson runique).
  * Fonction pure : la scène ne fait qu'appliquer ces valeurs.
  */
-export function catchPose(t: number, rarity: Rarity): CatchPose {
-	const a = CATCH_ANIMATION;
+export function catchPose(t: number, rarity: Rarity, runic = false): CatchPose {
+	// Un runique reste plus longtemps en l'air : seule la durée totale change.
+	const a = { ...CATCH_ANIMATION, duration: resultDuration(runic) };
 	if (t < 0 || t >= a.duration) return { stage: 'gone', jump: 0, lift: 0, spin: 0, scale: 0, arms: 0 };
 
 	const spin = t * Math.PI * 2 * a.turnsPerSecond * a.turnsByRarity[rarity];

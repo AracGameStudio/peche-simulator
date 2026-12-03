@@ -1,4 +1,4 @@
-import { RARITIES, RARITY_INFO, ZONES, RODS, BAITS, type Rarity, type ZoneId } from './data';
+import { RARITIES, RARITY_INFO, RUNIC, ZONES, RODS, BAITS, type Rarity, type ZoneId } from './data';
 import { pickSpecies, type Species } from './species';
 import { rollMeasure, type Measure } from './measures';
 
@@ -72,17 +72,42 @@ export interface Catch {
 	measure: Measure;
 	fishId: string;
 	fishName: string;
+	/** Poisson runique (1 chance sur 256) : reflet magique et valeur multipliée. */
+	runic: boolean;
+	/** Valeur de vente de ce poisson-là (multipliée s'il est runique). */
 	value: number;
 }
 
+/** Prix de vente d'un poisson, runique ou non. */
+export function fishValue(baseValue: number, runic: boolean): number {
+	return runic ? baseValue * RUNIC.valueMultiplier : baseValue;
+}
+
+export interface FishOptions {
+	/** Mode test du Labo : toutes les prises sont runiques. */
+	forceRunic?: boolean;
+}
+
+/**
+ * Tirage « runique », fait une seule fois par prise, APRÈS l'espèce et les
+ * mensurations : il ne change donc ni la rareté ni l'espèce tirées. On consomme
+ * toujours un nombre, même en mode forcé, pour garder la même suite de tirages.
+ */
+export function rollRunic(rng: Rng = Math.random, force = false): boolean {
+	const runic = rng() < RUNIC.chance;
+	return force || runic;
+}
+
 /** Une partie de pêche complète : lancer, score, rareté, poisson. */
-export function fish(loadout: Loadout, zone: ZoneId, rng: Rng = Math.random): Catch {
+export function fish(loadout: Loadout, zone: ZoneId, rng: Rng = Math.random, options: FishOptions = {}): Catch {
 	const roll = rollDice(loadout.dice, BAITS[loadout.bait].rerolls, rng);
 	const rodBonus = RODS[loadout.rod].bonus;
 	const score = roll.values.reduce((sum, v) => sum + v, 0) + rodBonus;
 	const effectiveScore = score - ZONES[zone].difficulty;
 	const rarity = rarityForScore(effectiveScore);
 	const species = pickSpecies(zone, rarity, rng);
+	const measure = rollMeasure([species.reference.length, species.reference.weight], rng);
+	const runic = rollRunic(rng, options.forceRunic);
 	return {
 		roll,
 		rodBonus,
@@ -91,10 +116,11 @@ export function fish(loadout: Loadout, zone: ZoneId, rng: Rng = Math.random): Ca
 		zone,
 		rarity,
 		species,
-		measure: rollMeasure([species.reference.length, species.reference.weight], rng),
+		measure,
 		fishId: species.id,
 		fishName: species.name,
-		value: species.value
+		runic,
+		value: fishValue(species.value, runic)
 	};
 }
 

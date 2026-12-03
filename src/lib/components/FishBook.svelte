@@ -8,6 +8,7 @@
 	import { MAPS } from '$lib/game/world';
 	import { SEX_LABEL, SEX_SYMBOL, formatLength, formatWeight } from '$lib/game/measures';
 	import type { Game } from '$lib/game/game.svelte';
+	import { fishValue } from '$lib/game/dice';
 
 	let { game, onclose }: { game: Game; onclose: () => void } = $props();
 
@@ -19,6 +20,14 @@
 	const caught = $derived(detail ? (game.data.journal[detail.id] ?? 0) : 0);
 	const stats = $derived(detail ? game.data.stats[detail.id] : undefined);
 	const log = $derived(detail ? [...(game.data.log[detail.id] ?? [])].reverse().slice(0, 10) : []);
+	/** Poissons runiques pêchés pour l'espèce ouverte. */
+	const runics = $derived(detail ? (game.data.runics[detail.id] ?? 0) : 0);
+	/** Version montrée dans la fenêtre 3D : runique si on en a pêché un et qu'on l'a choisie. */
+	let showRunic = $state(false);
+	$effect(() => {
+		// Nouvelle espèce ouverte : on montre la version runique si on l'a, la normale sinon.
+		showRunic = runics > 0;
+	});
 
 	const date = (at: number) =>
 		new Date(at).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
@@ -47,11 +56,18 @@
 				<button class="back" onclick={() => (selected = null)}>← Retour</button>
 				<div class="hero">
 					<!-- Modèle 3D complet, seulement pour le poisson ouvert ; ombre chinoise s'il n'est pas encore pêché. -->
-					<div class="hero-fish"><FishViewer species={detail} silhouette={!caught} /></div>
+					<div class="hero-fish"><FishViewer species={detail} silhouette={!caught} runic={showRunic && runics > 0} /></div>
 					<div>
 						<span class="tag">{info.label}</span>
+						{#if runics}<span class="runic-badge" title="Tu as pêché sa version runique">✨ Runique</span>{/if}
 						<h3>{caught ? detail.name : '???'}</h3>
 						<p class="muted">{ZONES[detail.zone].label} · {MAPS[detail.zone].boatName}</p>
+						{#if runics}
+							<div class="versions" role="group" aria-label="Version montrée">
+								<button class:current={!showRunic} onclick={() => (showRunic = false)}>Normal</button>
+								<button class:current={showRunic} onclick={() => (showRunic = true)}>✨ Runique</button>
+							</div>
+						{/if}
 					</div>
 				</div>
 
@@ -65,10 +81,12 @@
 						<h4>Pêchés</h4>
 						<p>{caught}</p>
 						{#if stats}<p class="muted">{SEX_SYMBOL.male} {stats.males} · {SEX_SYMBOL.femelle} {stats.females}</p>{/if}
+						{#if runics}<p class="runic-count">✨ {runics} runique{runics > 1 ? 's' : ''}</p>{/if}
 					</div>
 					<div class="card">
 						<h4>Prix</h4>
 						<p>🪙 {detail.value}</p>
+						<p class="muted">Runique : 🪙 {fishValue(detail.value, true)}</p>
 					</div>
 				</div>
 
@@ -85,11 +103,12 @@
 					<table>
 						<tbody>
 							{#each log as entry, i (i)}
-								<tr>
+								<tr class:runic={entry.runic}>
 									<td class="muted">{date(entry.at)}</td>
 									<td title={SEX_LABEL[entry.sex]}>{SEX_SYMBOL[entry.sex]}</td>
 									<td>{formatLength(entry.length)}</td>
 									<td>{formatWeight(entry.weight)}</td>
+									<td>{#if entry.runic}<span title="Poisson runique">✨</span>{/if}</td>
 								</tr>
 							{/each}
 						</tbody>
@@ -111,6 +130,7 @@
 					{@const n = game.data.journal[s.id] ?? 0}
 					<button class="entry" class:unknown={!n} style:--rarity={RARITY_INFO[s.rarity].color} onclick={() => (selected = s.id)}>
 						<FishThumb species={s} width={96} height={58} />
+						{#if game.data.runics[s.id]}<span class="runic-mark" title="Version runique pêchée">✨</span>{/if}
 						<span>{n ? s.name : '???'}</span>
 					</button>
 				{/each}
@@ -120,6 +140,46 @@
 </div>
 
 <style>
+	.runic-badge {
+		margin-left: 6px;
+		padding: 2px 8px;
+		border-radius: 999px;
+		background: linear-gradient(90deg, #7a3df0, #c58cff);
+		color: #fff;
+		font-weight: 800;
+		font-size: 0.75rem;
+	}
+	.runic-count {
+		color: #7a3df0;
+		font-weight: 800;
+	}
+	.versions {
+		display: flex;
+		gap: 4px;
+		margin-top: 6px;
+	}
+	.versions button {
+		background: #efe6d2;
+		border-radius: 999px;
+		padding: 4px 10px;
+		font-size: 0.85rem;
+	}
+	.versions button.current {
+		background: #c58cff;
+		color: #fff;
+		font-weight: 800;
+	}
+	tr.runic td {
+		color: #7a3df0;
+		font-weight: 700;
+	}
+	.runic-mark {
+		position: absolute;
+		top: 4px;
+		right: 6px;
+		font-size: 1rem;
+		filter: drop-shadow(0 0 4px #a259ff);
+	}
 	.backdrop {
 		position: fixed;
 		inset: 0;
@@ -203,6 +263,7 @@
 		font-size: 0.85rem;
 		font-weight: 700;
 		transition: transform 0.1s;
+		position: relative;
 	}
 	.entry:hover {
 		transform: translateY(-2px);

@@ -21,6 +21,17 @@ Puis ouvrir http://localhost:5173. On pilote son bateau avec ZQSD, WASD ou les f
 4. Chaque zone (8 en tout) a 20 poissons (6 communs, 5 peu communs, 4 rares, 3 épiques, 2 légendaires). Dans une rareté, les premiers sortent plus souvent et valent moins. Valeur : valeur de la rareté × multiplicateur de la zone × 0,8 à 1,4. La liste est dans `src/lib/game/species.ts`. Chaque poisson est un modèle 3D low poly (voir « Affichage des poissons »).
 5. On vend, et on achète : améliorer un dé (d4 → d6 → … → d20), ajouter un dé (6 max), canne, appât, bateau (débloque rivière → lac → fleuve → mer → océan, puis marécage avec le cargo, tropiques et pôle avec le chalutier). Toutes les zones sont sur la même carte : en entrant dans une zone, le bateau se transforme en celui de la zone (barque, bateau à moteur, péniche, cargo, chalutier hauturier...). Sans le bon bateau, on bute à la limite de la zone et un message dit lequel il faut. Le marécage est une zone annexe, plus facile que la mer ; les tropiques puis le pôle sont les défis de fin de partie, après l'océan.
 
+## Poissons runiques
+
+- **1 prise sur 256** est runique, quelle que soit l'espèce, la rareté ou la zone. Le tirage est fait une fois par prise, après celui de l'espèce et des mensurations : il ne change pas les chances des raretés ni des espèces.
+- **Valeur × 10** : le poisson se vend dix fois son prix. Sur les ~750 lancers qui mènent à l'océan, on en voit environ 3, ce qui accélère la progression d'environ 3,5 % en moyenne (mesuré avec le joueur automatique : chalutier vers le lancer 687 au lieu de 712).
+- Le poisson garde son modèle 3D, avec un **reflet violet** qui défile en bandes diagonales sur sa surface (partout où il est en 3D : la prise, la bulle, le carnet).
+- **Fête** : halo violet qui pulse, rayons, étincelles qui montent, bannière « ✨ Poisson runique ! ✨ », confettis violets et dorés, fanfare à part, et une présentation plus longue de 2,5 s.
+- **Carnet** : un ✨ marque les espèces dont on a pêché un runique ; leur fiche donne le nombre de runiques, leur prix, marque les prises runiques dans l'historique et permet de voir le modèle runique (boutons Normal / ✨ Runique).
+- Les anciennes sauvegardes restent valables : aucun poisson n'y est runique.
+- Pour tester : dans `/labo`, cocher « Forcer les poissons runiques » rend toutes les prises runiques, au Labo et dans le jeu si on y revient par « Retour au jeu ». Ce réglage n'est pas sauvegardé (il se décoche au rechargement).
+- Réglages (chance, multiplicateur, durée en plus, halo, reflet) : `RUNIC` dans `src/lib/game/data.ts`.
+
 Tous les chiffres sont dans `src/lib/game/data.ts`. La page `/labo` (qui sert aussi de boutique pour l'instant) partage la sauvegarde du jeu et permet de jouer la boucle sans 3D, de voir les chances par zone et de lancer un joueur automatique pour mesurer le rythme.
 
 ## Carnet des poissons
@@ -28,7 +39,7 @@ Tous les chiffres sont dans `src/lib/game/data.ts`. La page `/labo` (qui sert au
 - Bouton 📖 ou touche `C` en jeu : les 160 poissons, rangés par zone (silhouette tant qu'ils ne sont pas pêchés), avec pour chacun la taille et le poids de référence, le nombre de prises, mâles et femelles, les records et les 10 dernières prises.
 - Chaque poisson pêché a un sexe, une taille et un poids tirés autour de sa référence (`src/lib/game/measures.ts`) : taille ±18 % environ, femelles un peu plus grandes, poids proportionnel au cube de la taille avec un facteur d'embonpoint.
 - Le plus long, le plus court, le plus lourd et le plus léger de chaque espèce sont des records : les battre déclenche le tampon « RECORD ! », des confettis et un carillon. La première prise d'une espèce ne compte pas comme record.
-- La sauvegarde garde les stats par espèce et les 50 dernières prises.
+- La sauvegarde garde les stats par espèce, les 50 dernières prises et le nombre de poissons runiques pêchés par espèce.
 
 ## Affichage des poissons
 

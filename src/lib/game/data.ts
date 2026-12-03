@@ -190,3 +190,48 @@ export const CATCH_ANIMATION = {
 	/** Temps pour lever (ou baisser) les ailerons. */
 	armsTime: 0.25
 };
+
+/**
+ * Poissons runiques : une prise sur 256 est runique, quelle que soit l'espèce,
+ * la rareté ou la zone. Même poisson, mais avec un reflet violet magique, une
+ * présentation plus longue et plus festive, et une valeur multipliée.
+ */
+export const RUNIC = {
+	/** Chance qu'une prise soit runique (tirée une fois par prise). */
+	chance: 1 / 256,
+	/**
+	 * Valeur d'un poisson runique = valeur normale × ce multiplicateur.
+	 * ×10 : un vrai jackpot sur le moment, mais avec ~3 runiques sur les ~750 lancers
+	 * qui mènent à l'océan, le revenu moyen ne monte que de 9/256 ≈ +3,5 %.
+	 */
+	valueMultiplier: 10,
+	/** Secondes de présentation en plus (s'ajoutent à CATCH_ANIMATION.duration). */
+	extraDuration: 2.5,
+	/** Halo lumineux qui pulse autour du poisson pendant la présentation. */
+	halo: {
+		/** Diamètre du halo en unités de jeu autour du plus grand poisson présenté (1,9)… */
+		size: 3.2,
+		/** … et autour du plus petit (0,5) : le halo suit la taille du poisson. */
+		minSize: 2.1,
+		/** Opacité moyenne du halo (0 à 1) ; la pulsation la fait varier autour. */
+		intensity: 0.75,
+		/** Pulsations par seconde. */
+		pulsePerSecond: 1.6,
+		/** Amplitude de la pulsation (part de la taille). */
+		pulse: 0.22,
+		/** Rayons qui tournent derrière le poisson (tours par seconde). */
+		raysTurnsPerSecond: 0.12,
+		/** Nombre d'étincelles qui montent autour du poisson. */
+		sparkles: 40
+	},
+	/** Reflet violet sur le poisson : couleur et vitesse de défilement des bandes. */
+	glint: {
+		color: '#a259ff',
+		/** Bandes par unité de longueur de poisson. */
+		bands: 2.2,
+		/** Défilement des bandes (unités de poisson par seconde). */
+		speed: 0.55,
+		/** Force du reflet : ajout de lumière violette sur le poisson. */
+		strength: 1.1
+	}
+};
