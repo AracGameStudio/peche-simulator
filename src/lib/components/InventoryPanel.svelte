@@ -14,10 +14,11 @@
 	import PenguinPreview from './PenguinPreview.svelte';
 	import type { Game } from '$lib/game/game.svelte';
 
-	let { game, onclose }: { game: Game; onclose: () => void } = $props();
+	let { game, onclose, initialTab = 'poissons' }: { game: Game; onclose: () => void; initialTab?: 'poissons' | 'equipement' | 'habits' } = $props();
 
 	type Tab = 'poissons' | 'equipement' | 'habits';
-	let tab = $state<Tab>('poissons');
+	// svelte-ignore state_referenced_locally
+	let tab = $state<Tab>(initialTab);
 
 	const money = (n: number) => Math.floor(n).toLocaleString('fr-FR');
 	const capacity = $derived(inventoryCapacity(game.data));

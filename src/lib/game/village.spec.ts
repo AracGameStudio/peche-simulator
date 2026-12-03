@@ -65,11 +65,11 @@ describe('ville des castors', () => {
 		expect(w.x).toBeGreaterThan(PATH[2].x);
 		expect(w.moving).toBe(true);
 		expect(w.heading).toBeCloseTo(Math.PI / 2);
-		// Vers le nord, hors du chemin : il ne peut pas aller loin.
-		let n: Walker = { ...PATH[2], heading: 0, moving: false };
-		for (let i = 0; i < 100; i++) n = stepWalker(n, { ...still, up: true }, 0.1);
+		// Vers l'ouest, hors du chemin : il ne peut pas aller loin.
+		let n: Walker = { ...PATH[1], heading: 0, moving: false };
+		for (let i = 0; i < 100; i++) n = stepWalker(n, { ...still, left: true }, 0.1);
 		expect(walkable(n)).toBe(true);
-		expect(n.z).toBeGreaterThan(PATH[2].z - 2);
+		expect(n.x).toBeGreaterThan(PATH[1].x - 2);
 		// Contre une maison, on longe le mur au lieu de rester collé.
 		let s: Walker = { x: PLAZA.x + 2, z: PLAZA.z - 7, heading: 0, moving: false };
 		for (let i = 0; i < 60; i++) s = stepWalker(s, { ...still, up: true, right: true }, 0.1);

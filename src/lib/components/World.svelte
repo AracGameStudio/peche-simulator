@@ -8,7 +8,6 @@
 		ISLAND,
 		REEF,
 		REGIONS,
-		TOWN,
 		WORLD_DEPTH,
 		WORLD_WIDTH,
 		PORTS,
@@ -80,9 +79,6 @@
 			ctx.fill();
 		}
 
-		// La ville : une place pavée.
-		ctx.fillStyle = '#cdbfa6';
-		ctx.fillRect(TOWN.min.x, TOWN.min.z, TOWN.max.x - TOWN.min.x, TOWN.max.z - TOWN.min.z);
 
 		// Ville des castors : place en terre battue semée de copeaux, et le chemin depuis le ponton.
 		ctx.strokeStyle = '#a9824f';

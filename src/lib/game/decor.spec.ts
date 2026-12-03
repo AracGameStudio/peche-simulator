@@ -32,7 +32,8 @@ describe('decor', () => {
 	});
 
 	it('has a town, mountains and a few hundred trees, including a forest in the east', () => {
-		expect(decor.filter((d) => d.kind === 'house')).toHaveLength(12);
+		// La ville de départ est la ville des castors, dessinée à part (village.ts).
+		expect(decor.filter((d) => d.kind === 'house')).toHaveLength(0);
 		expect(decor.filter((d) => d.kind === 'mountain')).toHaveLength(6);
 		expect(decor.filter((d) => (d.kind === 'tree' || d.kind === 'pine') && d.x > 240 && d.z < 100).length).toBeGreaterThan(40);
 		expect(decor.filter((d) => d.kind === 'lily').length).toBeGreaterThan(30);

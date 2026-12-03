@@ -371,16 +371,7 @@ export function buildDecor(): Decor[] {
 
 	// --- Constructions d'abord : la végétation les contourne. ---
 
-	// La ville de départ : deux rangées de maisons.
-	for (let i = 0; i < 12; i++) {
-		const col = i % 6;
-		const row = Math.floor(i / 6);
-		const q = {
-			x: TOWN.min.x + 8 + col * ((TOWN.max.x - TOWN.min.x - 16) / 5) + (rand() - 0.5) * 3,
-			z: TOWN.min.z + 10 + row * 16 + (rand() - 0.5) * 3
-		};
-		add('house', q, 1 + rand() * 0.6, i % 4);
-	}
+	// La ville de départ est la ville des castors (village.ts, Village.svelte) : ses maisons sont dessinées à part.
 
 	// Paillotes sur l'île des tropiques, près du port.
 	for (const [x, y] of [
@@ -396,8 +387,7 @@ export function buildDecor(): Decor[] {
 	// Phare au port de la mer, montagnes entre la ville et le lac, au sud-ouest et à l'est.
 	add('lighthouse', px(208, 222));
 	const MOUNTAINS: [number, number, number][] = [
-		// Poussée à l'est pour laisser la place à la ville des castors.
-		[292, 18, 20],
+		[235, 28, 20],
 		[28, 190, 20],
 		[560, 40, 20],
 		[650, 95, 24],
@@ -512,8 +502,8 @@ export function buildDecor(): Decor[] {
 		add('buoy', px(x, y), 1, list.length % 2);
 
 	// Un bois derrière la ville des castors (au nord des maisons, il ne cache pas la place).
-	for (let x = 78; x < 134; x += 3.2) {
-		for (let z = 1.5; z < 16; z += 3.2) {
+	for (let x = 12; x < 70; x += 3.2) {
+		for (let z = 1.5; z < 8.6; z += 2.4) {
 			const q = { x: x + (rand() - 0.5) * 2.4, z: z + (rand() - 0.5) * 2.4 };
 			if (rand() > 0.55 || inVillageArea(q, 1.5) || nearMountain(q) || isWater(q)) continue;
 			const kind: DecorKind = rand() < 0.35 ? 'pine' : rand() < 0.5 ? 'oak' : 'tree';

@@ -49,6 +49,11 @@
 		return list;
 	})();
 
+	/** Angle (sur l'ellipse de la place) par lequel le chemin arrive. */
+	const entry = (() => {
+		const q = PATH[PATH.length - 2];
+		return Math.atan2((q.z - PLAZA.z) / PLAZA.rz, (q.x - PLAZA.x) / PLAZA.rx);
+	})();
 	/** Palissade basse autour de la place, ouverte au sud (le chemin) et au nord (les maisons). */
 	const fence = (() => {
 		const posts: { x: number; z: number; a: number }[] = [];
@@ -56,25 +61,19 @@
 		const rz = PLAZA.rz + 1.6;
 		for (let a = 0.12; a < Math.PI - 0.1; a += 0.09) {
 			// Côté sud seulement (a entre 0 et π : z > centre), en laissant l'entrée.
-			// Entrée du chemin, qui arrive du sud-ouest.
-			if (a > 1.25 && a < 2.1) continue;
+			// Entrée du chemin.
+			if (Math.abs(a - entry) < 0.42) continue;
 			posts.push({ x: PLAZA.x + Math.cos(a) * rx, z: PLAZA.z + Math.sin(a) * rz, a });
 		}
 		return posts;
 	})();
 
 	/** Souches rongées en pointe et piles de bûches autour du village. */
-	const STUMPS = [
-		{ x: 80, z: 38 },
-		{ x: 122, z: 38.5 },
-		{ x: 77, z: 23 },
-		{ x: 125, z: 23 },
-		{ x: 58, z: 46 },
-		{ x: 95, z: 45 }
-	];
+	const at = (dx: number, dz: number) => ({ x: PLAZA.x + dx, z: PLAZA.z + dz });
+	const STUMPS = [at(-21, 8), at(21, 8.5), at(-24, -7), at(24, -7), at(-13, 14), at(9, 14)];
 	const PILES = [
-		{ x: 85, z: 39.5, a: 0.4 },
-		{ x: 117, z: 40, a: -0.3 }
+		{ ...at(-16, 9.5), a: 0.4 },
+		{ ...at(16, 10), a: -0.3 }
 	];
 </script>
 
@@ -174,14 +173,10 @@
 			<T.BoxGeometry args={[1.5, 0.5, 0.08]} />
 			<T.MeshStandardMaterial color="#c49a62" flatShading />
 		</T.Mesh>
-		<T.Mesh position={[1.25, 1.35, 0.05]} rotation.z={-Math.PI / 2} scale={[1, 1, 0.16]}>
-			<T.ConeGeometry args={[0.28, 0.35, 3]} />
-			<T.MeshStandardMaterial color="#c49a62" flatShading />
-		</T.Mesh>
 	</T.Group>
 	{#if Math.hypot(focus.x - PATH[1].x, focus.z - PATH[1].z) < 25}
 		<HTML position={[PATH[1].x - 2.2, LAND_Y + 2.1, PATH[1].z - 0.5]} center pointerEvents="none" zIndexRange={[5, 0]}>
-			<div class="label sign">Ville des castors →</div>
+			<div class="label sign">Ville des castors ↑</div>
 		</HTML>
 	{/if}
 

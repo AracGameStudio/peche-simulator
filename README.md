@@ -44,10 +44,15 @@ Tous les chiffres sont dans `src/lib/game/data.ts`. La page `/labo` (qui sert au
 
 ## Ville des castors
 
-- Amarré au ponton de la ville de départ : « 🚶 Descendre à terre » (touche `T`). Le pingouin marche sur un chemin le long de la rive jusqu'à la ville des castors, tout en bois.
-- 5 maisons en rondins autour d'une place : chantier naval, grand aquarium, la maison du pingouin au centre, boutique et casino (pas encore d'intérieur : une fiche dit « bientôt » devant la porte). Des castors se promènent sur la place.
+- C'est la ville de départ, juste au-dessus du ponton de la rivière. Amarré : « 🚶 Descendre à terre » (touche `T`), puis le pingouin monte à pied jusqu'à la place, tout en bois. Des castors s'y promènent.
+- 5 maisons en rondins où l'on entre (« 🚪 Entrer » ou `E`, petit chargement, puis on ne voit que l'intérieur) :
+  - **chantier naval** : le castor Barnabé vend les bateaux ;
+  - **casino** : Rosalie vend les dés (améliorations, pièces en plus) ;
+  - **magasin de pêche** : Gaston vend les cannes, les appâts et les boussoles ;
+  - **grand aquarium** : une salle par zone ; on fait don de ses poissons (au lieu de les vendre) et ils nagent dans le bassin de leur salle, avec la liste des dons ;
+  - **maison du pingouin** : chez soi, avec un bouton pour changer de tenue.
 - Retour : au bout du ponton, « ⛵ Remonter à bord » (`T`).
-- Logique : `src/lib/game/village.ts` (testée dans `village.spec.ts`). Affichage : `src/lib/components/village/`.
+- Logique : `src/lib/game/village.ts`, `shops.ts`, `aquarium.ts` (testées dans `village.spec.ts` et `interiors.spec.ts`). Affichage : `src/lib/components/village/`.
 
 ## Bancs de poissons et boussole
 
