@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildDecor, chunkDecor, type Decor, type DecorKind } from '$lib/game/decor';
-import { ANIMATED_KINDS, buildDecorGeometry, vertexCount } from './decorMeshes';
+import { ANIMATED_KINDS, BYTES_PER_VERTEX, buildDecorGeometry, vertexCount } from './decorMeshes';
 
 describe('décor fusionné', () => {
 	const decor = buildDecor();
@@ -25,6 +25,22 @@ describe('décor fusionné', () => {
 		geometry.dispose();
 	});
 
+	it('les plantes se balancent par le haut, les maisons et le pied des arbres restent fixes', () => {
+		const oak: Decor = { kind: 'oak', x: 10, z: 20, s: 1, rot: 0, v: 0 };
+		const house: Decor = { kind: 'house', x: 30, z: 20, s: 1, rot: 0, v: 0 };
+		const g = buildDecorGeometry([oak, house], 0.45);
+		const pos = g.getAttribute('position');
+		const sway = g.getAttribute('sway');
+		let top = 0;
+		for (let i = 0; i < pos.count; i++) {
+			if (pos.getX(i) > 25) expect(sway.getX(i)).toBe(0);
+			else if (pos.getY(i) < 0.5) expect(sway.getX(i)).toBeLessThan(0.02);
+			else top = Math.max(top, sway.getX(i));
+		}
+		expect(top).toBeGreaterThan(0.2);
+		g.dispose();
+	});
+
 	it('les éléments posés sur la terre partent du sol', () => {
 		const oak: Decor = { kind: 'oak', x: 10, z: 20, s: 1, rot: 0, v: 0 };
 		const geometry = buildDecorGeometry([oak], 0.45);
@@ -35,7 +51,6 @@ describe('décor fusionné', () => {
 	});
 
 	it('mémoire raisonnable pour tout le monde', () => {
-		// Positions et couleurs : 24 octets par sommet.
-		expect((vertexCount(still) * 24) / 1e6).toBeLessThan(25);
+		expect((vertexCount(still) * BYTES_PER_VERTEX) / 1e6).toBeLessThan(30);
 	});
 });

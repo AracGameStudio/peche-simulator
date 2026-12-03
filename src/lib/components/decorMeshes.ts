@@ -10,12 +10,15 @@ import {
 	Euler,
 	IcosahedronGeometry,
 	Matrix4,
+	MeshDepthMaterial,
 	MeshStandardMaterial,
 	Quaternion,
+	RGBADepthPacking,
 	SphereGeometry,
 	Vector3
 } from 'three';
-import type { Decor, DecorKind } from '$lib/game/decor';
+import { DECOR_HEIGHT, type Decor, type DecorKind } from '$lib/game/decor';
+import type { WebGLProgramParametersWithUniforms } from 'three';
 
 /**
  * Le décor immobile est fusionné : tous les arbres, buissons, maisons... d'un
@@ -31,6 +34,32 @@ import type { Decor, DecorKind } from '$lib/game/decor';
 /** Ces éléments bougent : ils ne sont pas fusionnés. */
 export const ANIMATED_KINDS: DecorKind[] = ['buoy', 'lighthouse', 'penguin'];
 
+/**
+ * Vent : les plantes se balancent. Chaque sommet porte sa « souplesse » (attribut
+ * `sway`, 0 pour les maisons et les rochers, plus fort en haut des tiges et des
+ * palmes) ; le shader le déplace dans le sens du vent, par rafales.
+ * `uWind` = (direction x, direction z, force) ; mis à jour par Weather.svelte.
+ */
+export const DECOR_WIND = {
+	uTime: { value: 0 },
+	uWind: { value: new Vector3(1, 0, 0) }
+};
+
+function withWind(shader: WebGLProgramParametersWithUniforms) {
+	Object.assign(shader.uniforms, DECOR_WIND);
+	shader.vertexShader =
+		'attribute float sway;\nuniform float uTime;\nuniform vec3 uWind;\n' +
+		shader.vertexShader.replace(
+			'#include <begin_vertex>',
+			`#include <begin_vertex>
+			float swayPhase = position.x * 0.35 + position.z * 0.27;
+			float gust = 0.55 + 0.45 * sin(uTime * 0.6 + position.x * 0.05 - position.z * 0.03);
+			float bend = sway * uWind.z * gust * (0.4 + 0.6 * sin(uTime * 1.8 + swayPhase) + 0.3 * sin(uTime * 3.1 + swayPhase * 1.7));
+			transformed.xz += uWind.xy * bend;
+			transformed.y -= abs(bend) * 0.15;`
+		);
+}
+
 /** Matière unique du décor fusionné ; vit aussi longtemps que le jeu. */
 export const DECOR_MATERIAL = new MeshStandardMaterial({
 	vertexColors: true,
@@ -38,6 +67,31 @@ export const DECOR_MATERIAL = new MeshStandardMaterial({
 	roughness: 0.9,
 	side: DoubleSide
 });
+DECOR_MATERIAL.onBeforeCompile = withWind;
+/** Pour les ombres : le même balancement, sinon l'ombre resterait immobile sous l'arbre. */
+export const DECOR_DEPTH_MATERIAL = new MeshDepthMaterial({ depthPacking: RGBADepthPacking, side: DoubleSide });
+DECOR_DEPTH_MATERIAL.onBeforeCompile = withWind;
+
+/** Souplesse de chaque plante (0 = rigide). Le haut bouge, le pied reste en place. */
+const FLEX: Partial<Record<DecorKind, number>> = {
+	tree: 0.5,
+	oak: 0.4,
+	pine: 0.35,
+	poplar: 0.55,
+	birch: 0.55,
+	willow: 0.6,
+	palm: 0.8,
+	coconut: 0.8,
+	banana: 0.7,
+	cypress: 0.35,
+	deadtree: 0.12,
+	reed: 1,
+	dunegrass: 1,
+	fern: 0.6,
+	flower: 0.6,
+	bush: 0.25,
+	boxwood: 0.15
+};
 
 // --- Formes de base (positions seulement, sans index : les facettes suffisent) ---
 
@@ -296,6 +350,9 @@ function shade(d: Decor): number {
 	return 0.92 + (h - Math.floor(h)) * 0.16;
 }
 
+/** Octets par sommet : position (12), couleur (12), souplesse (4). */
+export const BYTES_PER_VERTEX = 28;
+
 /** Nombre de sommets que prendra cette liste d'éléments une fois fusionnée. */
 export function vertexCount(decor: Decor[]): number {
 	let n = 0;
@@ -308,19 +365,27 @@ export function buildDecorGeometry(decor: Decor[], landY: number): BufferGeometr
 	const count = vertexCount(decor);
 	const position = new Float32Array(count * 3);
 	const color = new Float32Array(count * 3);
+	const sway = new Float32Array(count);
 	const v = new Vector3();
+	const local = new Vector3();
 	const c = new Color();
 	const m = new Matrix4();
 	let o = 0;
 	for (const d of decor) {
 		const root = base(d, landY);
 		const k = shade(d);
+		const flex = FLEX[d.kind] ?? 0;
+		const height = DECOR_HEIGHT[d.kind] ?? 1;
 		for (const part of ownParts(d)) {
 			m.multiplyMatrices(root, part.matrix);
 			c.set(part.color).multiplyScalar(k);
 			const src = SHAPES[part.shape];
 			for (let i = 0; i < src.length; i += 3) {
 				v.set(src[i], src[i + 1], src[i + 2]).applyMatrix4(m);
+				if (flex) {
+					local.set(src[i], src[i + 1], src[i + 2]).applyMatrix4(part.matrix);
+					sway[o / 3] = flex * Math.pow(Math.min(1.2, Math.max(0, local.y / height)), 1.5);
+				}
 				position[o] = v.x;
 				position[o + 1] = v.y;
 				position[o + 2] = v.z;
@@ -334,6 +399,7 @@ export function buildDecorGeometry(decor: Decor[], landY: number): BufferGeometr
 	const geometry = new BufferGeometry();
 	geometry.setAttribute('position', new BufferAttribute(position, 3));
 	geometry.setAttribute('color', new BufferAttribute(color, 3));
+	geometry.setAttribute('sway', new BufferAttribute(sway, 1));
 	// Pas de normales : la matière en facettes (flatShading) les calcule elle-même, un tiers de mémoire en moins.
 	geometry.computeBoundingSphere();
 	return geometry;

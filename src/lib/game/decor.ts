@@ -67,6 +67,9 @@ export interface Decor {
 	v: number;
 }
 
+/** Hauteur du terrain au-dessus de l'eau (le sol où se posent le décor et les animaux). */
+export const LAND_Y = 0.45;
+
 function seeded(seed: number) {
 	return () => {
 		seed = (seed * 16807) % 2147483647;
@@ -511,6 +514,13 @@ export function buildDecor(): Decor[] {
 	}
 
 	return list;
+}
+
+let cached: Decor[] | null = null;
+/** Le décor du monde, calculé une seule fois et partagé (terrain, animaux...). Ne pas le modifier. */
+export function getDecor(): Decor[] {
+	cached ??= buildDecor();
+	return cached;
 }
 
 /** Taille des carrés de décor : on n'affiche que ceux proches du bateau. */

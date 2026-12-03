@@ -65,6 +65,27 @@ Les plantes se **serrent au bord de l'eau**. La densité est maximale jusqu'à 5
 
 Le décor immobile est fusionné par carré de 20 unités : un seul maillage par carré, avec les couleurs portées par les sommets et une seule matière (`src/lib/components/decorMeshes.ts`). Seuls les carrés proches du bateau sont construits, et ceux qui s'éloignent sont libérés. La végétation ne change rien aux collisions : le bateau ne bute que sur la terre de la carte.
 
+## Un monde vivant
+
+**Effets d'ambiance par zone** (`src/lib/game/ambience.ts`, rendu dans `Weather.svelte`) :
+- **Vent** : les arbres, les palmiers, les roseaux et les herbes se balancent par rafales, plus fort en mer, sur l'océan et au pôle. Des traînées de vent filent dans l'air au large.
+- **Vagues** : des moutons d'écume naissent et s'effacent sur l'eau de la mer, de l'océan, des tropiques et du pôle, jamais sur la terre.
+- **Feuilles** qui tombent en tourbillonnant sur la rivière, le lac et le fleuve (un peu au marais).
+- **Neige** au pôle.
+
+En changeant de zone, on passe d'une ambiance à l'autre en douceur.
+
+**Animaux** (`src/lib/game/wildlife.ts`, modèles dans `components/wildlife/`). Ils sont placés une fois pour toutes, et leurs mouvements sont des fonctions du temps, testées :
+- **Crabes** qui marchent de côté sur les plages de la mer, de l'océan et des tropiques.
+- **Écureuils** qui sautillent au pied des arbres puis grimpent au tronc (rivière, lac, fleuve).
+- **Martins-pêcheurs** perchés sur les roseaux qui plongent dans l'eau et reviennent.
+- **Baleines** au large de l'océan : elles remontent, soufflent, nagent en surface puis sondent en montrant la queue.
+- **Dauphins** en bandes de trois qui sautent hors de l'eau (mer, océan, tropiques).
+- **Ours polaires** qui font le tour des icebergs ou se promènent sur la banquise.
+- **Lézards rouges** qui filent d'un point à l'autre sur les rives du marais.
+
+Seuls les animaux proches du bateau sont animés et dessinés. Les nombres et les distances se règlent dans `WILDLIFE`.
+
 ## Affichage des poissons
 
 Les poissons sont des **modèles 3D low poly générés par le code**, sans fichier de modèle ni image :
