@@ -95,7 +95,7 @@ export const DECOR_HEIGHT: Partial<Record<DecorKind, number>> = {
 	banana: 2.1,
 	cypress: 3.6,
 	deadtree: 1.9,
-	reed: 0.7,
+	reed: 0.9,
 	bush: 0.8,
 	boxwood: 0.9,
 	flower: 0.35,
@@ -129,13 +129,22 @@ interface ShorePalette {
  * La grille fait une case tous les `step` unités ; chaque case reçoit au plus une plante.
  */
 export const VEGETATION = {
-	step: 2.6,
+	step: 2.1,
 	/** On ne plante qu'à moins de `shore` unités de l'eau (les terres lointaines restent dégagées). */
 	shore: 14,
 	/** Bande du bord de l'eau, pour les roseaux, les herbes, les cocotiers, les blocs de glace. */
-	edge: 3.5,
+	edge: 4,
 	/** Distance minimale à l'eau : rien ne déborde sur l'eau. */
-	minWater: 1.4,
+	minWater: 1,
+	/**
+	 * La densité baisse en s'éloignant de l'eau : [distance, facteur], entre deux
+	 * points on interpole. Les plantes se serrent au bord, la terre derrière reste aérée.
+	 */
+	falloff: [
+		[5, 1],
+		[8, 0.22],
+		[14, 0.04]
+	] as [number, number][],
 	/** Hauteur maximale sur une berge côté caméra (la berge sud, entre la caméra et le bateau). */
 	lowMax: 1.2,
 	/** Marge ajoutée au recul de la caméra de la zone pour définir cette berge. */
@@ -150,47 +159,47 @@ export const VEGETATION = {
 			edge: [['reed', 3], ['bush', 1]],
 			tallChance: 0.5,
 			lowChance: 0.45,
-			edgeChance: 0.5
+			edgeChance: 0.85
 		},
 		lac: {
 			tall: [['poplar', 4], ['birch', 4], ['tree', 1]],
 			low: [['bush', 5], ['flower', 1]],
 			edge: [['reed', 5], ['bush', 1]],
 			tallChance: 0.5,
-			lowChance: 0.4,
-			edgeChance: 0.6
+			lowChance: 0.45,
+			edgeChance: 0.85
 		},
 		fleuve: {
 			tall: [['willow', 4], ['tree', 3], ['poplar', 1]],
 			low: [['bush', 5], ['flower', 1]],
 			edge: [['reed', 3], ['bush', 1]],
-			tallChance: 0.45,
-			lowChance: 0.4,
-			edgeChance: 0.45
+			tallChance: 0.5,
+			lowChance: 0.45,
+			edgeChance: 0.8
 		},
 		mer: {
 			tall: [['coconut', 5], ['pine', 1]],
 			low: [['bush', 2], ['dunegrass', 3]],
 			edge: [['coconut', 2], ['dunegrass', 3]],
-			tallChance: 0.35,
-			lowChance: 0.35,
-			edgeChance: 0.45
+			tallChance: 0.45,
+			lowChance: 0.45,
+			edgeChance: 0.75
 		},
 		marecage: {
 			tall: [['cypress', 4], ['deadtree', 3]],
 			low: [['reed', 4], ['stump', 2], ['bush', 2]],
-			edge: [['reed', 5], ['stump', 1]],
-			tallChance: 0.4,
-			lowChance: 0.45,
-			edgeChance: 0.6
+			edge: [['reed', 4], ['bush', 2], ['cypress', 2], ['stump', 1], ['deadtree', 1]],
+			tallChance: 0.45,
+			lowChance: 0.5,
+			edgeChance: 0.9
 		},
 		ocean: {
 			tall: [['pine', 3], ['coconut', 1]],
 			low: [['dunegrass', 4], ['bush', 2]],
 			edge: [['dunegrass', 1]],
-			tallChance: 0.3,
-			lowChance: 0.35,
-			edgeChance: 0.4
+			tallChance: 0.4,
+			lowChance: 0.45,
+			edgeChance: 0.7
 		},
 		tropiques: {
 			tall: [['palm', 3], ['coconut', 3], ['banana', 3]],
@@ -198,19 +207,19 @@ export const VEGETATION = {
 			edge: [['coconut', 2], ['fern', 2], ['flower', 1]],
 			tallChance: 0.45,
 			lowChance: 0.55,
-			edgeChance: 0.5
+			edgeChance: 0.8
 		},
 		pole: {
 			tall: [],
 			low: [['iceblock', 3], ['snow', 2]],
 			edge: [['iceblock', 1]],
 			tallChance: 0,
-			lowChance: 0.45,
-			edgeChance: 0.75
+			lowChance: 0.8,
+			edgeChance: 0.85
 		}
 	} satisfies Record<ZoneId, ShorePalette>,
 	/** Prairies loin de l'eau (à l'ouest du fleuve ; l'est a sa forêt) : quelques arbres et buissons épars. */
-	meadow: { chance: 0.07, kinds: [['tree', 3], ['oak', 2], ['bush', 3], ['flower', 2]] as Weighted },
+	meadow: { chance: 0.045, kinds: [['tree', 3], ['oak', 2], ['bush', 3], ['flower', 2]] as Weighted },
 	/** Ville de départ : massifs de fleurs et buissons entre les maisons. */
 	town: { chance: 0.35, kinds: [['bush', 2], ['flower', 3], ['boxwood', 1]] as Weighted }
 };
@@ -314,6 +323,20 @@ export function shorePalette(q: Vec2, waterZone: ZoneId): ZoneId {
 	if (contains(ICE, q)) return 'pole';
 	if (nearMarsh(q)) return 'marecage';
 	return waterZone;
+}
+
+/** Facteur de densité selon la distance à l'eau (VEGETATION.falloff). */
+export function densityAt(distance: number): number {
+	const points = VEGETATION.falloff;
+	if (distance <= points[0][0]) return points[0][1];
+	for (let i = 1; i < points.length; i++) {
+		const [d1, f1] = points[i];
+		if (distance <= d1) {
+			const [d0, f0] = points[i - 1];
+			return f0 + ((f1 - f0) * (distance - d0)) / (d1 - d0);
+		}
+	}
+	return points[points.length - 1][1];
 }
 
 function pick(list: Weighted, rand: () => number): DecorKind | null {
@@ -432,10 +455,10 @@ export function buildDecor(): Decor[] {
 				kind = pick(palette.edge, rand);
 				// Un cocotier du bord de l'eau, côté caméra, devient une herbe basse.
 				if (kind && lowOnly && (DECOR_HEIGHT[kind] ?? 0) > limit) kind = pick(palette.low, rand);
-			} else if (!lowOnly && roll < palette.tallChance) {
-				kind = pick(palette.tall, rand);
-			} else if (roll < palette.tallChance + palette.lowChance) {
-				kind = pick(palette.low, rand);
+			} else {
+				const density = densityAt(water.distance);
+				if (!lowOnly && roll < palette.tallChance * density) kind = pick(palette.tall, rand);
+				else if (roll < (palette.tallChance + palette.lowChance) * density) kind = pick(palette.low, rand);
 			}
 			if (kind) add(kind, q, plantScale(kind, rand, limit), Math.floor(variant * 4));
 		}
