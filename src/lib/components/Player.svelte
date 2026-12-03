@@ -1,4 +1,5 @@
 <script lang="ts">
+	import CuteEye from './CuteEye.svelte';
 	import { T, useTask } from '@threlte/core';
 	import type { BufferGeometry } from 'three';
 	import { Vector3 } from 'three';
@@ -161,24 +162,17 @@
 			<T.SphereGeometry args={[0.2, 10, 8]} />
 			<T.MeshStandardMaterial color="#f4f1ea" flatShading />
 		</T.Mesh>
-		<!-- Yeux et reflets -->
+		<!-- Gros yeux ronds qui clignent -->
 		{#each [-1, 1] as side (side)}
-			<T.Mesh position={[side * 0.09, 0.03, 0.25]}>
-				<T.SphereGeometry args={[0.045, 8, 6]} />
-				<T.MeshStandardMaterial color="#1a1a24" />
-			</T.Mesh>
-			<T.Mesh position={[side * 0.09 + 0.015, 0.05, 0.29]}>
-				<T.SphereGeometry args={[0.014, 6, 4]} />
-				<T.MeshBasicMaterial color="#ffffff" />
-			</T.Mesh>
+			<CuteEye position={[side * 0.092, 0.035, 0.215]} rotation={[0, side * 0.32, 0]} size={0.078} offset={0.7} />
 			<!-- Joues roses -->
-			<T.Mesh position={[side * 0.15, -0.06, 0.2]} scale={[1, 0.6, 0.4]}>
+			<T.Mesh position={[side * 0.16, -0.075, 0.2]} scale={[1, 0.6, 0.4]}>
 				<T.SphereGeometry args={[0.04, 6, 4]} />
 				<T.MeshStandardMaterial color="#f29bb0" />
 			</T.Mesh>
 		{/each}
 		<!-- Bec -->
-		<T.Mesh position={[0, -0.05, 0.3]} rotation.x={Math.PI / 2} scale={[1.3, 1, 0.7]}>
+		<T.Mesh position={[0, -0.075, 0.3]} rotation.x={Math.PI / 2} scale={[1.3, 1, 0.7]}>
 			<T.ConeGeometry args={[0.06, 0.14, 6]} />
 			<T.MeshStandardMaterial color="#f39c32" flatShading />
 		</T.Mesh>

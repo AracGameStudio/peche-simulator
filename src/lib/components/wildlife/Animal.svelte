@@ -3,6 +3,7 @@
 	import type { Animal, AnimalPose } from '$lib/game/wildlife';
 	import { mat } from './materials';
 	import Splash from './Splash.svelte';
+	import CuteEye from '../CuteEye.svelte';
 
 	/**
 	 * Un animal en low poly, tourné vers +x, posé en y = 0. La pose (position,
@@ -19,6 +20,10 @@
 	const wing = $derived(g > 0.5 ? Math.sin(t * 30) * 0.9 : g > 0 ? 0.6 : 0.1);
 	/** Où se voit l'éclaboussure : au point de plongeon pour le martin-pêcheur, sous le dauphin sinon. */
 	const splashAt = $derived(animal.kind === 'kingfisher' ? animal.path[1] : { x: pose.x, z: pose.z });
+	/** Les animaux regardent vers +x : un œil du côté `side` (±z) tourné vers l'avant et un peu sur le côté. */
+	const eyeTurn = (side: number, outward: number): [number, number, number] => [0, Math.PI / 2 - side * outward, 0];
+	/** Chaque animal cligne à son rythme. */
+	const blink = $derived(animal.phase % 7);
 	const splashSize = $derived(animal.kind === 'whale' ? 5 : animal.kind === 'dolphin' ? 1.6 : 0.8);
 </script>
 
@@ -60,6 +65,9 @@
 					<T.Mesh position={[0.22, 0.065, 0]} rotation.z={-Math.PI / 2} material={mat('#b02a22')}>
 						<T.ConeGeometry args={[0.055, 0.15, 5]} />
 					</T.Mesh>
+					{#each [-1, 1] as side (side)}
+						<CuteEye position={[0.19, 0.1, side * 0.04]} rotation={[0, Math.PI / 2 - side * 0.9, 0]} size={0.034} offset={blink} simple />
+					{/each}
 					<T.Group position={[-0.16, 0.055, 0]} rotation.y={Math.sin(t * 18 + 1) * 0.5 * g + 0.15}>
 						<T.Mesh position={[-0.17, 0, 0]} rotation.z={Math.PI / 2} material={mat('#c8332a')}>
 							<T.ConeGeometry args={[0.04, 0.34, 4]} />
@@ -104,6 +112,9 @@
 				<T.Mesh position={[0.08, 0.12, 0]} material={mat('#1a6cb8')}>
 					<T.SphereGeometry args={[0.05, 7, 5]} />
 				</T.Mesh>
+				{#each [-1, 1] as side (side)}
+					<CuteEye position={[0.105, 0.14, side * 0.03]} rotation={eyeTurn(side, 0.75)} size={0.026} offset={blink} simple />
+				{/each}
 				<T.Mesh position={[0.15, 0.115, 0]} rotation.z={-Math.PI / 2} material={mat('#222222')}>
 					<T.ConeGeometry args={[0.013, 0.1, 4]} />
 				</T.Mesh>
@@ -159,6 +170,9 @@
 				<T.Mesh position={[1.22, -0.03, 0]} rotation.z={-Math.PI / 2} material={mat('#6f8fa8')}>
 					<T.ConeGeometry args={[0.08, 0.32, 5]} />
 				</T.Mesh>
+				{#each [-1, 1] as side (side)}
+					<CuteEye position={[0.86, 0.07, side * 0.2]} rotation={[0, Math.PI / 2 - side * 1.05, 0]} size={0.085} offset={blink} />
+				{/each}
 				<T.Mesh position={[-0.1, 0.32, 0]} rotation.z={0.35} material={mat('#5a7790')}>
 					<T.ConeGeometry args={[0.1, 0.34, 4]} />
 				</T.Mesh>
