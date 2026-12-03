@@ -46,12 +46,17 @@
 			<T.MeshStandardMaterial color="#f0a830" />
 		</T.Mesh>
 		{#each [-1, 1] as side (side)}
+			<!--
+				L'aile blanche s'arrête où commence le bout noir, et le bout est un peu plus fin :
+				aucune face des deux boîtes n'est dans le même plan, donc plus de clignotement
+				(z-fighting) quand la carte graphique hésite entre les deux.
+			-->
 			<T.Group position={[side * 0.1, 0.05, 0]} rotation.z={side * wing}>
-				<T.Mesh position={[side * 0.42, 0, 0]} scale={[1, 0.08, 0.35]}>
-					<T.BoxGeometry args={[0.8, 0.3, 0.6]} />
+				<T.Mesh position={[side * 0.37, 0, 0]} scale={[1, 0.08, 0.35]}>
+					<T.BoxGeometry args={[0.7, 0.3, 0.6]} />
 					<T.MeshStandardMaterial color="#c9d1d6" flatShading />
 				</T.Mesh>
-				<T.Mesh position={[side * 0.8, 0, -0.02]} scale={[0.5, 0.08, 0.3]}>
+				<T.Mesh position={[side * 0.815, 0, -0.02]} scale={[0.5, 0.06, 0.3]}>
 					<T.BoxGeometry args={[0.4, 0.3, 0.5]} />
 					<T.MeshStandardMaterial color="#3a3f45" flatShading />
 				</T.Mesh>
