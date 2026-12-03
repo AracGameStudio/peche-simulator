@@ -14,8 +14,8 @@
 		PORTS,
 		type Shape
 	} from '$lib/game/map';
-	import { buildDecor, chunkDecor, chunksAround, type Decor } from '$lib/game/decor';
-	import { ANIMATED_KINDS, DECOR_MATERIAL, buildDecorGeometry } from './decorMeshes';
+	import { LAND_Y, getDecor, chunkDecor, chunksAround, type Decor } from '$lib/game/decor';
+	import { ANIMATED_KINDS, DECOR_DEPTH_MATERIAL, DECOR_MATERIAL, buildDecorGeometry } from './decorMeshes';
 	import type { Ship } from '$lib/game/navigation';
 	import Port from './Port.svelte';
 
@@ -25,8 +25,6 @@
 	 */
 	let { ship }: { ship: Ship } = $props();
 
-	/** Hauteur du terrain au-dessus de l'eau. */
-	const LAND_Y = 0.45;
 	/** Pixels de texture par unité de jeu. */
 	const RES = 4;
 
@@ -119,7 +117,7 @@
 
 	const terrain = paintTerrain();
 
-	const decor = buildDecor();
+	const decor = getDecor();
 	// Le décor immobile est fusionné par carré de carte (un maillage par carré, decorMeshes.ts) ;
 	// seuls les éléments animés restent des objets à part.
 	const animated = chunkDecor(decor.filter((d) => ANIMATED_KINDS.includes(d.kind)));
@@ -256,7 +254,7 @@
 <!-- Décor immobile : un maillage fusionné par carré proche du bateau, plus les montagnes. -->
 <T.Mesh geometry={alwaysGeometry} material={DECOR_MATERIAL} />
 {#each tiles as tile (tile.key)}
-	<T.Mesh geometry={tile.geometry} material={DECOR_MATERIAL} castShadow />
+	<T.Mesh geometry={tile.geometry} material={DECOR_MATERIAL} customDepthMaterial={DECOR_DEPTH_MATERIAL} castShadow />
 {/each}
 
 {#each animated.always as d, i (i)}
