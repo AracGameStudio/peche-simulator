@@ -1,7 +1,8 @@
 import { recordCatch } from './progression';
 import { fish, type Catch } from './dice';
-import { JUMP_TIME, isBusy, randomWait, timelineAt, type FishingTimeline } from './fishing';
-import { playCatchJingle, playRecord, playSplash, unlockAudio } from './audio';
+import { JUMP_TIME, isBusy, randomWait, resultDuration, secondsSinceReveal, timelineAt, type FishingTimeline } from './fishing';
+import { playCatchJingle, playRecord, playRunicJingle, playSplash, unlockAudio } from './audio';
+import { labo } from './labo.svelte';
 import type { RecordKind } from './measures';
 import type { Game } from './game.svelte';
 
@@ -22,6 +23,16 @@ export class Fishing {
 		return isBusy(this.timeline.phase);
 	}
 
+	/** Durée de la présentation de la prise en cours (plus longue si elle est runique). */
+	get resultTime() {
+		return resultDuration(this.current?.runic ?? false);
+	}
+
+	/** Secondes depuis l'arrivée du poisson (0 hors de la phase résultat). */
+	get sinceReveal() {
+		return secondsSinceReveal(this.timeline, this.resultTime);
+	}
+
 	/**
 	 * Lance une partie de pêche. Les dés sont tirés tout de suite, mais le poisson
 	 * n'arrive dans l'inventaire qu'une fois révélé, à la fin de l'animation.
@@ -29,7 +40,7 @@ export class Fishing {
 	start(game: Game): boolean {
 		if (this.busy) return false;
 		unlockAudio(); // on est dans un clic ou une touche : le navigateur autorise le son
-		const result = fish(game.data, game.data.zone);
+		const result = fish(game.data, game.data.zone, Math.random, { forceRunic: labo.forceRunic });
 		this.#game = game;
 		this.#revealed = false;
 		this.isNew = false;
@@ -37,7 +48,7 @@ export class Fishing {
 		this.current = result;
 		this.#elapsed = 0;
 		this.#wait = randomWait();
-		this.timeline = timelineAt(0, this.#wait, result.roll.values.length);
+		this.timeline = timelineAt(0, this.#wait, result.roll.values.length, this.resultTime);
 		return true;
 	}
 
@@ -51,14 +62,16 @@ export class Fishing {
 		playSplash();
 		const rarity = this.current.rarity;
 		const record = this.records.length > 0;
-		setTimeout(() => playCatchJingle(rarity), JUMP_TIME * 800);
-		if (record) setTimeout(playRecord, JUMP_TIME * 800 + 1300);
+		// Un runique a sa propre fanfare, plus longue : le carillon du record passe après.
+		if (this.current.runic) setTimeout(playRunicJingle, JUMP_TIME * 800);
+		else setTimeout(() => playCatchJingle(rarity), JUMP_TIME * 800);
+		if (record) setTimeout(playRecord, JUMP_TIME * 800 + (this.current.runic ? 2600 : 1300));
 	}
 
 	update(delta: number) {
 		if (this.timeline.phase === 'idle' || !this.current) return;
 		this.#elapsed += delta;
-		const next = timelineAt(this.#elapsed, this.#wait, this.current.roll.values.length);
+		const next = timelineAt(this.#elapsed, this.#wait, this.current.roll.values.length, this.resultTime);
 		if (
 			next.phase !== this.timeline.phase ||
 			next.stoppedDice !== this.timeline.stoppedDice ||

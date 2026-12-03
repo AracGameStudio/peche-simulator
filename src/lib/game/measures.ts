@@ -72,6 +72,8 @@ export interface Measure {
 export interface CatchEntry extends Measure {
 	/** Date de la prise (ms). */
 	at: number;
+	/** Présent (et vrai) seulement pour un poisson runique. */
+	runic?: true;
 }
 
 type Rng = () => number;

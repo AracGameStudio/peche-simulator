@@ -10,14 +10,15 @@
 	 * tournant doucement. Le poisson remplit le cadre ; `lengthCm` (taille de
 	 * cette prise) le grandit ou le rapetisse par rapport à l'adulte typique.
 	 * Un seul canvas : garder ce composant monté et changer `species` plutôt
-	 * que d'en recréer un à chaque poisson.
+	 * que d'en recréer un à chaque poisson. `runic` montre la version runique.
 	 */
 	let {
 		species,
 		lengthCm,
 		silhouette = false,
+		runic = false,
 		turn = true
-	}: { species: Species | null; lengthCm?: number; silhouette?: boolean; turn?: boolean } = $props();
+	}: { species: Species | null; lengthCm?: number; silhouette?: boolean; runic?: boolean; turn?: boolean } = $props();
 
 	/** Les raies sont à plat : on les penche pour voir leur disque. */
 	const tilt = $derived(species && archetypeOf(species.look) === 'raie' ? 0.85 : 0.12);
@@ -32,7 +33,7 @@
 		<T.DirectionalLight position={[-2, 0.5, -1]} intensity={0.6} color="#bfe3f0" />
 		{#if species}
 			<FishTurntable {turn} {tilt}>
-				<FishMesh {species} length={0.82 * size} {silhouette} />
+				<FishMesh {species} length={0.82 * size} {silhouette} {runic} />
 			</FishTurntable>
 		{/if}
 	</Canvas>

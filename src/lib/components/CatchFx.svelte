@@ -1,9 +1,10 @@
 <script lang="ts">
 	import { T, useTask } from '@threlte/core';
 	import { TextureLoader } from 'three';
-	import { catchPose, secondsSinceReveal } from '$lib/game/fishing';
+	import { catchPose } from '$lib/game/fishing';
 	import { catchLength } from '$lib/game/fishModel';
 	import FishMesh from './fish/FishMesh.svelte';
+	import RunicFx from './RunicFx.svelte';
 	import { CATCH_ANIMATION, RARITIES, RARITY_INFO } from '$lib/game/data';
 	import { CAST_DISTANCE } from '$lib/game/world';
 	import type { Fishing } from '$lib/game/fishing.svelte';
@@ -33,7 +34,7 @@
 
 	const current = $derived(fishing.current);
 	const visible = $derived(fishing.timeline.phase === 'result' && current !== null);
-	const t = $derived(secondsSinceReveal(fishing.timeline));
+	const t = $derived(fishing.sinceReveal);
 
 	const player = $derived(game.data.player);
 	const water = $derived({ x: player.x + 0.32, y: 0.05, z: player.z + CAST_DISTANCE });
@@ -49,7 +50,7 @@
 	 */
 	const facing = $derived(-game.data.ship.heading);
 
-	const pose = $derived(current ? catchPose(t, current.rarity) : null);
+	const pose = $derived(current ? catchPose(t, current.rarity, current.runic) : null);
 	const fish = $derived.by(() => {
 		if (!pose) return null;
 		const k = pose.jump;
@@ -67,6 +68,14 @@
 		return { dx: Math.cos(a) * (0.9 + (i % 3) * 0.3), dz: Math.sin(a) * (0.9 + (i % 2) * 0.4), up: 2.6 + (i % 4) * 0.5 };
 	});
 	const splashT = $derived(Math.min(1, t / 0.7));
+
+	/** Fête runique : apparaît à la fin du saut, tient pendant la présentation, s'éteint à la sortie. */
+	const runicStrength = $derived.by(() => {
+		if (!current?.runic || !pose || pose.stage === 'gone') return 0;
+		if (pose.stage === 'jump') return Math.max(0, (pose.jump - 0.6) / 0.4);
+		if (pose.stage === 'exit') return Math.max(0, pose.scale);
+		return 1;
+	});
 
 	const sparkleColor = $derived(current ? RARITY_INFO[current.rarity].color : '#fff');
 	const sparkles = $derived(current ? Math.max(0, RARITIES.indexOf(current.rarity) - 1) * 3 : 0);
@@ -98,9 +107,14 @@
 	{#if fish && pose && pose.scale > 0.001}
 		<T.Group position={[fish.x, fish.y, fish.z]} rotation.y={facing + pose.spin}>
 			<T.Group rotation.x={-0.2}>
-				<FishMesh species={current.species} length={length * pose.scale} castShadow />
+				<FishMesh species={current.species} length={length * pose.scale} runic={current.runic} castShadow />
 			</T.Group>
 		</T.Group>
+	{/if}
+
+	<!-- Poisson runique : halo qui pulse, rayons et étincelles (RUNIC.halo dans data.ts) -->
+	{#if fish && runicStrength > 0}
+		<RunicFx center={fish} {t} strength={runicStrength} {length} />
 	{/if}
 
 	<!-- Étincelles autour des prises rares et plus -->

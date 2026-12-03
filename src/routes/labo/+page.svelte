@@ -7,6 +7,7 @@
 	import { RARITIES, RARITY_INFO, ZONES, OPEN_ZONE_IDS, RODS, BAITS, BOATS, type ZoneId } from '$lib/game/data';
 	import { rarityOdds, type Catch } from '$lib/game/dice';
 	import { buy, canEnter, castLine, inventoryValue, sellAll, teleport, upgradeOffers, type UpgradeId } from '$lib/game/progression';
+	import { labo } from '$lib/game/labo.svelte';
 	import { simulate, type Milestone } from '$lib/game/simulate';
 	import { Game } from '$lib/game/game.svelte';
 	import { SPECIES, speciesIn } from '$lib/game/species';
@@ -30,7 +31,7 @@
 	});
 
 	const offers = $derived(upgradeOffers(game));
-	const pending = $derived(inventoryValue(game.inventory));
+	const pending = $derived(inventoryValue(game.inventory, game.runicInventory));
 	const odds = $derived.by(() => {
 		// Dépend de l'équipement : recalculé seulement quand il change.
 		const loadout = { dice: [...game.dice], rod: game.rod, bait: game.bait };
@@ -45,7 +46,7 @@
 
 	function cast() {
 		act(() => {
-			last = castLine(game);
+			last = castLine(game, Math.random, { forceRunic: labo.forceRunic });
 			casts++;
 			if (autoSell) sellAll(game);
 		});
@@ -119,6 +120,7 @@
 					<FishThumb species={last.species} width={64} height={38} />
 					<strong>{last.fishName}</strong>
 					<span class="tag">{RARITY_INFO[last.rarity].label}</span>
+					{#if last.runic}<span class="tag runic">✨ Runique</span>{/if}
 					<span>🪙 {money(last.value)}</span>
 				</div>
 				{#if last.roll.rerolls.length}
@@ -134,6 +136,9 @@
 
 		<div class="row">
 			<label><input type="checkbox" bind:checked={autoSell} /> Vendre automatiquement</label>
+			<label title="Pour tester l'effet runique, ici et dans le jeu (via « Retour au jeu »). Pas sauvegardé : se décoche au rechargement de la page.">
+				<input type="checkbox" bind:checked={labo.forceRunic} /> Forcer les poissons runiques
+			</label>
 			{#if !autoSell}
 				<button onclick={() => act(() => sellAll(game))} disabled={pending === 0}>Vendre ({money(pending)} 🪙)</button>
 			{/if}
@@ -349,6 +354,9 @@
 	.tag {
 		color: var(--rarity);
 		font-weight: 700;
+	}
+	.tag.runic {
+		color: #7a3df0;
 	}
 	.row {
 		display: flex;

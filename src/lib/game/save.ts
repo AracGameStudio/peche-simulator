@@ -26,8 +26,12 @@ export interface SaveData {
 	zone: ZoneId;
 	/** Poissons pas encore vendus, par identifiant (zone:rareté). */
 	inventory: Record<string, number>;
+	/** Poissons runiques pas encore vendus (à part : ils valent plus). Absent des vieilles sauvegardes. */
+	runicInventory: Record<string, number>;
 	/** Total pêché depuis le début, par poisson : sert de carnet de pêche. */
 	journal: Record<string, number>;
+	/** Nombre de poissons runiques pêchés par espèce (pour le carnet). */
+	runics: Record<string, number>;
 	/** Records et nombre de mâles/femelles par poisson. */
 	stats: Record<string, SpeciesStats>;
 	/** Dernières prises détaillées (taille, poids, sexe, date) par poisson. */
@@ -47,7 +51,9 @@ export function newGame(): SaveData {
 		boat: 0,
 		zone: 'riviere',
 		inventory: {},
+		runicInventory: {},
 		journal: {},
+		runics: {},
 		stats: {},
 		log: {},
 		savedAt: 0
@@ -109,7 +115,8 @@ function parseLog(value: unknown): Record<string, CatchEntry[]> {
 			(e): e is CatchEntry =>
 				e && isPositive(e.length) && isPositive(e.weight) && (e.sex === 'male' || e.sex === 'femelle') && isFiniteNumber(e.at)
 		);
-		if (entries.length) result[id] = entries.slice(-LOG_LIMIT);
+		// Le drapeau runique n'est gardé que s'il est vrai (vieilles prises : pas runiques).
+		if (entries.length) result[id] = entries.slice(-LOG_LIMIT).map(({ runic, ...e }) => (runic === true ? { ...e, runic } : e));
 	}
 	return result;
 }
@@ -158,7 +165,10 @@ export function parseSave(raw: string | null): SaveData {
 		boat,
 		zone,
 		inventory: parseCounts(data.inventory),
+		// Avant les poissons runiques : aucun runique en stock ni dans le carnet.
+		runicInventory: parseCounts(data.runicInventory),
 		journal: parseCounts(data.journal),
+		runics: parseCounts(data.runics),
 		stats: parseStats(data.stats),
 		log: parseLog(data.log),
 		savedAt: isFiniteNumber(data.savedAt) ? data.savedAt : 0

@@ -3,7 +3,7 @@
 	import type { Fishing } from '$lib/game/fishing.svelte';
 	import type { Game } from '$lib/game/game.svelte';
 	import { RARITY_INFO } from '$lib/game/data';
-	import { DICE_LINGER, secondsSinceReveal } from '$lib/game/fishing';
+	import { DICE_LINGER } from '$lib/game/fishing';
 	import { dieLook } from '$lib/game/gear';
 
 	let { game, fishing, deckY }: { game: Game; fishing: Fishing; deckY: number } = $props();
@@ -21,7 +21,7 @@
 	const current = $derived(fishing.current);
 	// Les dés laissent la place au poisson brandi peu après la prise.
 	const visible = $derived(
-		fishing.timeline.phase !== 'idle' && current !== null && secondsSinceReveal(fishing.timeline) < DICE_LINGER
+		fishing.timeline.phase !== 'idle' && current !== null && fishing.sinceReveal < DICE_LINGER
 	);
 	const allStopped = $derived(current !== null && fishing.timeline.stoppedDice >= current.roll.values.length);
 

@@ -105,6 +105,7 @@ Note : la demande initiale disait « péniche sur l'océan ». Une péniche est 
 - Chaque prise tire un **sexe** (mâle ♂ / femelle ♀), une **taille** (environ ±18 %, femelles un peu plus grandes) et un **poids** (proportionnel au cube de la taille).
 - **Records** par espèce : le plus long, le plus court, le plus lourd, le plus léger. Les battre affiche un tampon « RECORD ! », des confettis et un carillon. La première prise ne compte pas.
 - **Carnet des poissons** : bouton 📖 ou touche C. Silhouettes pour les poissons pas encore pêchés.
+- **Poissons runiques** (l'équivalent des « shinys ») : 1 prise sur 256, tirée en dernier (n'influence ni rareté ni espèce), valeur ×10, reflet violet en seconde passe (`fish/runicMaterial.ts`, matière partagée), fête dans `RunicFx.svelte`, fanfare `playRunicJingle`, présentation +2,5 s. Stock à part (`runicInventory`) et compte par espèce (`runics`) dans la sauvegarde (absents des vieilles sauvegardes = aucun runique). Réglages : `RUNIC` dans `data.ts`. Case « Forcer les poissons runiques » du Labo (`labo.svelte.ts`, en mémoire seulement).
 - Les poissons sont des **modèles 3D low poly générés par le code** (pas de fichiers de modèles). La liste du carnet utilise des vignettes rendues une fois par espèce ; seul le poisson ouvert ou pêché a un modèle 3D animé.
 
 ## Direction artistique et ambiance
@@ -126,7 +127,7 @@ Note : la demande initiale disait « péniche sur l'océan ». Une péniche est 
 
 ## État actuel et suite
 
-Fait (PR #1 à #8) : socle, moteur de dés, pêche animée, une carte par zone, 100 poissons, pingouin, ambiance et musique, menu, équipement visible, carnet des poissons, guide débutant. Puis : **monde ouvert** (une seule carte, navigation, bateau qui se transforme, ports et téléportation), **ouverture du marécage, des tropiques et du pôle** (60 poissons, décor, équilibrage), et **nouveau tracé** : lac au nord comme source du fleuve, rivière à l'ouest seulement, ville de départ tout à l'ouest.
+Fait (PR #1 à #11) : socle, moteur de dés, pêche animée, une carte par zone, 100 poissons, pingouin, ambiance et musique, menu, équipement visible, carnet des poissons, guide débutant. Puis : **monde ouvert** (une seule carte, navigation, bateau qui se transforme, ports et téléportation), **ouverture du marécage, des tropiques et du pôle** (60 poissons, décor, équilibrage), et **nouveau tracé** : lac au nord comme source du fleuve, rivière à l'ouest seulement, ville de départ tout à l'ouest. Puis sillage, mouettes, rebond du bateau, et **poissons runiques**.
 
 **Prochaines étapes :**
 1. La boutique dans le menu des ports (aujourd'hui on achète dans la page `/labo`).

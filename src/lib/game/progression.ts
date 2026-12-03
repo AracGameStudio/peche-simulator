@@ -11,7 +11,7 @@ import {
 	upgradeDieCost,
 	type ZoneId
 } from './data';
-import { fish, type Catch, type Rng } from './dice';
+import { fish, fishValue, type Catch, type FishOptions, type Rng } from './dice';
 import { SPECIES_BY_ID } from './species';
 import { LOG_LIMIT, recordsBroken, updateStats, type RecordKind } from './measures';
 import type { SaveData } from './save';
@@ -56,32 +56,47 @@ export interface CatchOutcome {
 export function recordCatch(state: SaveData, result: Catch, now = Date.now()): CatchOutcome {
 	const id = result.fishId;
 	const records = recordsBroken(state.stats[id], result.measure);
-	state.inventory[id] = (state.inventory[id] ?? 0) + 1;
+	// Un runique va dans son propre stock : il se vend plus cher.
+	const stock = result.runic ? state.runicInventory : state.inventory;
+	stock[id] = (stock[id] ?? 0) + 1;
 	state.journal[id] = (state.journal[id] ?? 0) + 1;
+	if (result.runic) state.runics[id] = (state.runics[id] ?? 0) + 1;
 	state.stats[id] = updateStats(state.stats[id], result.measure);
-	state.log[id] = [...(state.log[id] ?? []), { ...result.measure, at: now }].slice(-LOG_LIMIT);
+	const entry = result.runic ? { ...result.measure, at: now, runic: true as const } : { ...result.measure, at: now };
+	state.log[id] = [...(state.log[id] ?? []), entry].slice(-LOG_LIMIT);
 	return { isNew: state.journal[id] === 1, records };
 }
 
-export function castLine(state: SaveData, rng: Rng = Math.random): Catch {
-	const result = fish(state, state.zone, rng);
+export function castLine(state: SaveData, rng: Rng = Math.random, options: FishOptions = {}): Catch {
+	const result = fish(state, state.zone, rng, options);
 	recordCatch(state, result);
 	return result;
 }
 
-export function inventoryValue(inventory: Record<string, number>): number {
+/** Valeur des poissons pas encore vendus (les runiques valent RUNIC.valueMultiplier fois plus). */
+export function inventoryValue(inventory: Record<string, number>, runicInventory: Record<string, number> = {}): number {
 	let total = 0;
 	for (const [id, count] of Object.entries(inventory)) {
-		total += (SPECIES_BY_ID[id]?.value ?? 0) * count;
+		total += fishValue(SPECIES_BY_ID[id]?.value ?? 0, false) * count;
+	}
+	for (const [id, count] of Object.entries(runicInventory)) {
+		total += fishValue(SPECIES_BY_ID[id]?.value ?? 0, true) * count;
 	}
 	return total;
 }
 
-/** Vend tout l'inventaire et renvoie l'argent gagné. */
+/** Nombre de poissons pas encore vendus, runiques compris. */
+export function inventoryCount(state: Pick<SaveData, 'inventory' | 'runicInventory'>): number {
+	const sum = (stock: Record<string, number>) => Object.values(stock).reduce((a, b) => a + b, 0);
+	return sum(state.inventory) + sum(state.runicInventory);
+}
+
+/** Vend tout l'inventaire (runiques compris) et renvoie l'argent gagné. */
 export function sellAll(state: SaveData): number {
-	const earned = inventoryValue(state.inventory);
+	const earned = inventoryValue(state.inventory, state.runicInventory);
 	state.money += earned;
 	state.inventory = {};
+	state.runicInventory = {};
 	return earned;
 }
 
