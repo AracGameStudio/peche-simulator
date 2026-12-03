@@ -2,8 +2,9 @@
 	import { T, useTask } from '@threlte/core';
 	import { Color, ShaderMaterial, Vector2, type MeshBasicMaterial } from 'three';
 	import type { ZoneId } from '$lib/game/data';
-	import type { Motion, Ship } from '$lib/game/navigation';
+	import type { Ship } from '$lib/game/navigation';
 	import { MAPS, WATER_SIZE } from '$lib/game/world';
+	import { TRAIL_POINTS, WakeTrail } from './wakeTrail';
 
 	/**
 	 * Eau animée par un shader : houle (déformation des sommets), courant qui
@@ -11,7 +12,33 @@
 	 * de la coque, sillage derrière le bateau. Le maillage suit le bateau ; le
 	 * style passe en douceur d'une zone à l'autre.
 	 */
-	let { zone, ship, motion }: { zone: ZoneId; ship: Ship; motion: Motion } = $props();
+	let { zone, ship }: { zone: ZoneId; ship: Ship } = $props();
+
+	/**
+	 * Réglages du sillage. L'écume suit la trace réelle de la poupe (wakeTrail.ts) :
+	 * elle reste là où le bateau est passé, même en virage, et son motif est ancré
+	 * dans le monde (il ne glisse pas et ne saute pas d'une image à l'autre).
+	 */
+	const WAKE = {
+		/** Longueur maximale de la traînée derrière la poupe, en unités (avant : 14). */
+		length: 7,
+		/** Durée de vie de l'écume : à l'arrêt, le sillage s'efface en douceur pendant ce temps (secondes). */
+		lifetime: 2.2,
+		/** Distance entre deux points de la trace (unités). */
+		spacing: 0.5,
+		/** Élargissement de la traînée en s'éloignant de la poupe (par unité de distance). */
+		spread: 0.12,
+		/** Taille des taches d'écume le long et en travers de la traînée : plus petit = traits plus épais (avant : 1,2 et 4). */
+		along: 0.6,
+		across: 2.0,
+		/** Seuil des taches : plus haut = moins d'écume (0,48 couvre environ moitié moins que l'ancien sillage). */
+		coverage: 0.48,
+		/** Demi-largeur de la traînée à la poupe, en fraction de la demi-largeur de la coque. */
+		width: 0.7,
+		/** Opacité de l'écume. */
+		intensity: 0.85
+	};
+	const glsl = (n: number) => n.toFixed(3);
 
 	interface WaterStyle {
 		/** Vitesse du courant (x, z). */
@@ -48,7 +75,9 @@
 			uHull: { value: new Vector2(1, 0.5) },
 			uShip: { value: new Vector2() },
 			uAxis: { value: new Vector2(1, 0) },
-			uShipVel: { value: new Vector2() }
+			uTrail: { value: new Float32Array(TRAIL_POINTS * 4) },
+			uTrailCount: { value: 0 },
+			uOdometer: { value: 0 }
 		},
 		vertexShader: /* glsl */ `
 			uniform float uTime;
@@ -88,7 +117,9 @@
 			uniform vec2 uHull;
 			uniform vec2 uShip;
 			uniform vec2 uAxis;
-			uniform vec2 uShipVel;
+			uniform vec4 uTrail[${TRAIL_POINTS}];
+			uniform int uTrailCount;
+			uniform float uOdometer;
 			varying vec3 vWorld;
 			varying float vHeight;
 
@@ -134,16 +165,43 @@
 				float edge = 0.35 + 0.25 * noise(p * 3.0 + uTime * 1.5);
 				float hullFoam = 1.0 - smoothstep(edge * 0.6, edge, dist);
 
-				// Sillage : l'eau glisse le long du bateau (courant moins sa vitesse) et laisse une traînée.
-				vec2 rel = uFlow - uShipVel;
-				float speed = length(rel);
-				vec2 dir = speed > 0.0 ? rel / speed : -uAxis;
-				float along = dot(q, dir);
-				float across = abs(dot(q, vec2(-dir.y, dir.x)));
-				float wake = step(uHull.x, along) * (1.0 - smoothstep(uHull.y * 0.6, uHull.y * 1.4 + (along - uHull.x) * 0.15, across));
-				wake *= smoothstep(uHull.x + 14.0, uHull.x, along) * smoothstep(0.35, 0.65, noise(vec2(along * 1.2 - uTime * speed * 1.2, across * 4.0)));
-				float foam = max(hullFoam, wake * min(1.0, speed));
-				color = mix(color, vec3(0.97, 0.99, 1.0), foam * 0.85);
+				// Sillage : écume le long de la trace de la poupe (points du plus récent au plus ancien,
+				// en vec4 : x, z, compteur de distance, heure de pose). Les points dérivent avec le courant.
+				float wake = 0.0;
+				if (length(q) < uHull.x + ${glsl(WAKE.length + 6)}) {
+					// On garde le segment le plus proche : un seul motif continu, sans anneaux aux jonctions.
+					float best = 1e9;
+					float bestOdometer = 0.0;
+					float bestAge = 0.0;
+					for (int i = 0; i < ${TRAIL_POINTS - 1}; i++) {
+						if (i >= uTrailCount - 1) break;
+						vec4 a = uTrail[i];
+						vec4 b = uTrail[i + 1];
+						vec2 pa = a.xy + uFlow * (uTime - a.w);
+						vec2 pb = b.xy + uFlow * (uTime - b.w);
+						vec2 ab = pb - pa;
+						float raw = dot(p - pa, ab) / max(dot(ab, ab), 1e-4);
+						// Pas de bout arrondi au-delà du point le plus ancien.
+						if (i == uTrailCount - 2 && raw > 1.0) continue;
+						float h = clamp(raw, 0.0, 1.0);
+						float d = length(p - (pa + ab * h));
+						if (d < best) {
+							best = d;
+							bestOdometer = mix(a.z, b.z, h);
+							bestAge = uTime - mix(a.w, b.w, h);
+						}
+					}
+					float behind = uOdometer - bestOdometer;
+					float halfWidth = uHull.y * (${glsl(WAKE.width)} + behind * ${glsl(WAKE.spread)});
+					float band = 1.0 - smoothstep(halfWidth * 0.5, halfWidth, best);
+					float fade = (1.0 - smoothstep(${glsl(WAKE.length * 0.5)}, ${glsl(WAKE.length)}, behind))
+						* (1.0 - smoothstep(${glsl(WAKE.lifetime * 0.4)}, ${glsl(WAKE.lifetime)}, bestAge));
+					// Motif ancré dans le monde : il dépend de la distance parcourue, pas du temps.
+					float blobs = smoothstep(${glsl(WAKE.coverage)}, ${glsl(WAKE.coverage + 0.14)}, noise(vec2(bestOdometer * ${glsl(WAKE.along)}, best * ${glsl(WAKE.across)})));
+					wake = band * fade * blobs;
+				}
+				float foam = max(hullFoam * 0.85, wake * ${glsl(WAKE.intensity)});
+				color = mix(color, vec3(0.97, 0.99, 1.0), foam);
 
 				gl_FragColor = vec4(color, 1.0);
 				#include <colorspace_fragment>
@@ -184,9 +242,29 @@
 		u.uFreq.value = mix(u.uFreq.value, style.frequency);
 		u.uStreaks.value = mix(u.uStreaks.value, style.streaks);
 		u.uCrest.value = mix(u.uCrest.value, style.crestFoam);
-		u.uShip.value.set(ship.x, ship.z);
-		u.uAxis.value.set(Math.cos(ship.heading), -Math.sin(ship.heading));
-		u.uShipVel.value.set(motion.vx, motion.vz);
+		// Les points trop vieux sortent de la trace (le shader les avait déjà effacés en douceur).
+		const before = trail.points.length;
+		trail.trim(u.uTime.value);
+		if (trail.points.length !== before) u.uTrailCount.value = trail.write(u.uTrail.value);
+	});
+
+	/**
+	 * Position du bateau et trace de la poupe, mises à jour au même moment que le
+	 * bateau lui-même (même passage de Svelte) : l'écume ne peut pas être en
+	 * avance ou en retard d'une image sur la coque.
+	 */
+	const trail = new WakeTrail({ spacing: WAKE.spacing, maxLength: WAKE.length, lifetime: WAKE.lifetime, teleport: 5 });
+	$effect(() => {
+		const u = material.uniforms;
+		const { x, z, heading } = ship;
+		const cos = Math.cos(heading);
+		const sin = Math.sin(heading);
+		const half = MAPS[zone].hull.length / 2;
+		u.uShip.value.set(x, z);
+		u.uAxis.value.set(cos, -sin);
+		trail.update(x - cos * half, z + sin * half, u.uTime.value);
+		u.uTrailCount.value = trail.write(u.uTrail.value);
+		u.uOdometer.value = trail.odometer;
 	});
 
 	// Maillage fin autour du bateau pour la houle, grand plan plat au loin. Le maillage

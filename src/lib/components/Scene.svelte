@@ -82,7 +82,7 @@
 <T.AmbientLight intensity={0.65} />
 <T.DirectionalLight bind:ref={sun} intensity={1.6} castShadow />
 
-<Water {zone} {ship} motion={game.motion} />
+<Water {zone} {ship} />
 <World {ship} />
 
 <T.Group position={[ship.x, 0, ship.z]}>
