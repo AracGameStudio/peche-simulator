@@ -122,6 +122,7 @@ Pour tester :
 - Déplace le pingouin avec **ZQSD**, **WASD** ou les **flèches**, jusqu'au bord du bateau.
 - Clique sur **Pêcher** (ou E, ou Espace). Les dés roulent au-dessus de sa tête, puis le poisson sort de l'eau.
 - Ouvre le **carnet des poissons** avec 📖 ou la touche C.
+- Amarré au ponton de départ, appuie sur **T** pour descendre à terre et aller à pied à la **ville des castors**.
 - Ouvre l'**inventaire** avec 🎒 ou la touche I : vends tes poissons (il faut de la place pour pêcher), change de canne, d'appât, de dés et d'habits.
 - Achète une **boussole** au Labo : elle montre les bancs de poissons, où ton poisson préféré mord plus souvent.
 - Le lien **Labo (boutique)** en bas permet d'acheter des améliorations.

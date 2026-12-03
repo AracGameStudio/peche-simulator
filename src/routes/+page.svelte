@@ -41,9 +41,9 @@
 		setAmbienceZone(game.data.zone);
 	});
 
-	/** Pêcher arrête le bateau net et lance la ligne. */
+	/** Pêcher arrête le bateau net et lance la ligne (pas à pied, évidemment). */
 	function fish() {
-		if (!sailing || fishing.busy) return;
+		if (!sailing || fishing.busy || game.walker) return;
 		game.stop();
 		keyboard.reset();
 		fishing.start(game);
@@ -54,7 +54,7 @@
 	 * ouvre le menu du port (il n'est accessible qu'amarré).
 	 */
 	function openPort() {
-		if (!sailing || fishing.busy) return;
+		if (!sailing || fishing.busy || game.walker) return;
 		if (game.port) {
 			game.stop();
 			keyboard.reset();
@@ -74,9 +74,23 @@
 		inventoryOpen = true;
 	}
 
+	/**
+	 * Touche T : amarré au ponton de la ville de départ, on descend à terre pour
+	 * aller à pied à la ville des castors ; au bout du ponton, on remonte à bord.
+	 */
+	function toggleShore() {
+		if (!sailing || fishing.busy) return;
+		keyboard.reset();
+		if (game.walker) game.embark();
+		else {
+			fishing.dismiss();
+			game.disembark();
+		}
+	}
+
 	/** Touche L : larguer les amarres. */
 	function unmoor() {
-		if (!sailing || fishing.busy) return;
+		if (!sailing || fishing.busy || game.walker) return;
 		game.unmoor();
 	}
 
@@ -119,6 +133,10 @@
 			unmoor();
 			return;
 		}
+		if (e.code === 'KeyT' && !e.repeat) {
+			toggleShore();
+			return;
+		}
 		keyboard.handle(e, true);
 	}
 
@@ -147,7 +165,7 @@
 		<Scene {game} {keyboard} {fishing} {sailing} />
 	</Canvas>
 	{#if playing}
-		<Hud {game} {fishing} onfish={fish} onport={openPort} onunmoor={unmoor} onmenu={() => (screen = 'menu')} onbook={() => ((bookOpen = true), keyboard.reset())} oninventory={openInventory} />
+		<Hud {game} {fishing} onfish={fish} onport={openPort} onunmoor={unmoor} onshore={toggleShore} onmenu={() => (screen = 'menu')} onbook={() => ((bookOpen = true), keyboard.reset())} oninventory={openInventory} />
 		{#if inventoryOpen}
 			<InventoryPanel {game} onclose={() => (inventoryOpen = false)} />
 		{/if}

@@ -19,6 +19,7 @@
 		onfish,
 		onport,
 		onunmoor,
+		onshore,
 		onmenu,
 		onbook,
 		oninventory
@@ -28,6 +29,8 @@
 		onfish: () => void;
 		onport: () => void;
 		onunmoor: () => void;
+		/** Descendre à terre / remonter à bord (ville des castors). */
+		onshore: () => void;
 		onmenu: () => void;
 		onbook: () => void;
 		oninventory: () => void;
@@ -244,23 +247,43 @@
 	{/if}
 
 	<div class="bottom">
-		{#if !fishing.busy}
+		{#if game.walker}
+			<!-- À pied dans la ville des castors -->
+			{#if game.house}
+				<div class="house-card" role="status">
+					<strong>{game.house.label}</strong>
+					<span>{game.house.note}</span>
+				</div>
+			{/if}
+			<div class="actions">
+				{#if game.atBoat}
+					<button class="port-button" onclick={onshore}>⛵ Remonter à bord <kbd>T</kbd></button>
+				{/if}
+			</div>
+			<div class="mooring" role="status">À pied · {game.atBoat ? 'Ponton de la ville de départ' : 'Ville des castors'}</div>
+			<div class="help">ZQSD / WASD / flèches pour marcher · reviens au bout du ponton pour remonter à bord</div>
+		{:else if !fishing.busy}
 			<div class="actions">
 				<button class="fish-button" class:full onclick={onfish} title={full ? 'Inventaire plein' : undefined}>🎣 Pêcher <kbd>E</kbd></button>
 				{#if game.port}
 					<button class="port-button" onclick={onport}>⚓ {game.port.label} <kbd>P</kbd></button>
 					<button class="port-button leave" onclick={onunmoor}>⛵ Larguer <kbd>L</kbd></button>
+					{#if game.canDisembark}
+						<button class="port-button shore" onclick={onshore}>🚶 Descendre à terre <kbd>T</kbd></button>
+					{/if}
 				{:else if game.dockNear}
 					<button class="port-button" onclick={onport}>⚓ S'amarrer · {PORTS[game.dockNear].label} <kbd>P</kbd></button>
 				{/if}
 			</div>
 		{/if}
-		{#if mooringText}
+		{#if game.walker}
+			<!-- (statut affiché plus haut) -->
+		{:else if mooringText}
 			<div class="mooring" role="status">{mooringText}</div>
 		{:else if game.moored}
 			<div class="mooring" role="status">Amarré · {PORTS[game.mooring.dock!].label}</div>
 		{/if}
-		<div class="help">
+		<div class="help" class:hidden={!!game.walker}>
 			{ZONES[game.data.zone].label} · {MAPS[game.data.zone].boatName} · ZQSD / WASD / flèches pour naviguer · <a href="/labo">Labo (boutique)</a>
 		</div>
 	</div>
@@ -304,6 +327,29 @@
 		50% {
 			transform: scale(1.06);
 		}
+	}
+	.help.hidden {
+		display: none;
+	}
+	.port-button.shore {
+		background: #8f6236;
+	}
+	.house-card {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 2px;
+		padding: 8px 16px;
+		margin-bottom: 8px;
+		border-radius: 16px;
+		background: #fffaf0;
+		color: #5a3b22;
+		border: 3px solid #8f6236;
+		box-shadow: 0 3px 0 rgba(0, 0, 0, 0.2);
+	}
+	.house-card span {
+		font-size: 0.85rem;
+		color: #7a705e;
 	}
 	.fish-button.full {
 		filter: grayscale(0.7);

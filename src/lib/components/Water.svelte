@@ -12,7 +12,8 @@
 	 * de la coque, sillage derrière le bateau. Le maillage suit le bateau ; le
 	 * style passe en douceur d'une zone à l'autre.
 	 */
-	let { zone, ship }: { zone: ZoneId; ship: Ship } = $props();
+	/** `center` : où centrer l'eau animée (le bateau, ou le pingouin à pied). */
+	let { zone, ship, center = ship }: { zone: ZoneId; ship: Ship; center?: { x: number; z: number } } = $props();
 
 	/**
 	 * Réglages du sillage. L'écume suit la trace réelle de la poupe (wakeTrail.ts) :
@@ -285,11 +286,11 @@
 	const snap = (v: number) => Math.round(v / CELL) * CELL;
 </script>
 
-<T.Mesh rotation.x={-Math.PI / 2} position={[snap(ship.x), 0, snap(ship.z)]}>
+<T.Mesh rotation.x={-Math.PI / 2} position={[snap(center.x), 0, snap(center.z)]}>
 	<T.PlaneGeometry args={[NEAR_SIZE, NEAR_SIZE, 180, 180]} />
 	<T is={material} />
 </T.Mesh>
-<T.Mesh rotation.x={-Math.PI / 2} position={[ship.x, FAR_PLANE_Y, ship.z]}>
+<T.Mesh rotation.x={-Math.PI / 2} position={[center.x, FAR_PLANE_Y, center.z]}>
 	<T.PlaneGeometry args={[WATER_SIZE, WATER_SIZE]} />
 	<T.MeshBasicMaterial bind:ref={farMaterial} />
 </T.Mesh>
