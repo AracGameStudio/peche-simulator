@@ -67,13 +67,13 @@ Conventions : la logique va dans `src/lib/game/` avec des tests, l'affichage dan
 
 ## Règles du jeu
 
-1. On commence avec **2 dés à 6 faces** (2d6).
+1. On commence avec **une seule pièce** (un « dé » à 2 faces : 1 ou 2), donc seulement des poissons communs au tout début.
 2. **Appât** : relance le plus mauvais dé, on garde le meilleur résultat (Pain 0, Asticots 1, Vers de terre 2, Leurre souple 3, Leurre doré 4 relances).
 3. **Canne** : bonus ajouté au score (Bambou +0, Fibre +1, Carbone +2, Compétition +4, Maître +6, Légendaire +9).
 4. **Score effectif = somme des dés + bonus de canne − difficulté de la zone.**
 5. Rareté selon le score effectif : Commun (0+), Peu commun (7+), Rare (11+), Épique (16+), Légendaire (22+).
-6. Dés : on peut monter le plus petit dé d'un cran (d4 → d6 → d8 → d10 → d12 → d20) ou ajouter un dé (6 maximum).
-7. Les prix sont dans `data.ts`. Ils ont été réglés pour qu'on atteigne l'océan en environ 750 lancers (vérifiable avec le joueur automatique du Labo).
+6. Dés : on peut monter le plus petit dé d'un cran (**pièce → d4 → d6 → d8 → d10 → d12 → d20**) ou ajouter un dé, qui est **toujours une pièce** (6 maximum). Prix : `DICE_PRICES` dans `data.ts` (amélioration 6 × 1,33^crans déjà faits, pièce en plus 30 × 5^(dés − 1)). Dans le Labo et le HUD, la pièce s'appelle « pièce » (`dieName` dans `gear.ts`) ; elle est ronde et dorée.
+7. Les prix sont dans `data.ts`. Ils ont été réglés pour qu'on atteigne l'océan en environ 750 lancers (vérifiable avec le joueur automatique du Labo). Avec le départ à une pièce (médiane sur 8 parties) : lac vers 40 lancers, fleuve 70, mer 180, chalutier 745 ; 6 d20 vers 970 lancers.
 
 ## Monde ouvert, zones et bateaux
 
@@ -158,7 +158,7 @@ Note : la demande initiale disait « péniche sur l'océan ». Une péniche est 
 
 ## État actuel et suite
 
-Fait (PR #1 à #18) : socle, moteur de dés, pêche animée, une carte par zone, 100 poissons, pingouin, ambiance et musique, menu, équipement visible, carnet des poissons, guide débutant. Puis : **monde ouvert** (une seule carte, navigation, bateau qui se transforme, ports et téléportation), **ouverture du marécage, des tropiques et du pôle** (60 poissons, décor, équilibrage), et **nouveau tracé** : lac au nord comme source du fleuve, rivière à l'ouest seulement, ville de départ tout à l'ouest. Puis sillage, mouettes, rebond du bateau, **poissons runiques**, **végétation des rives**, **monde vivant** (animaux et effets d'ambiance), gros yeux, **pontons et amarrage**, **inventaire** (places limitées, vente, équipement, habits du pingouin), et **bancs de poissons** avec la boussole.
+Fait (PR #1 à #18) : socle, moteur de dés, pêche animée, une carte par zone, 100 poissons, pingouin, ambiance et musique, menu, équipement visible, carnet des poissons, guide débutant. Puis : **monde ouvert** (une seule carte, navigation, bateau qui se transforme, ports et téléportation), **ouverture du marécage, des tropiques et du pôle** (60 poissons, décor, équilibrage), et **nouveau tracé** : lac au nord comme source du fleuve, rivière à l'ouest seulement, ville de départ tout à l'ouest. Puis sillage, mouettes, rebond du bateau, **poissons runiques**, **végétation des rives**, **monde vivant** (animaux et effets d'ambiance), gros yeux, **pontons et amarrage**, **inventaire** (places limitées, vente, équipement, habits du pingouin), **bancs de poissons** avec la boussole, et **départ à une pièce** (dés pièce → d20).
 
 **Prochaines étapes :**
 1. La boutique dans le menu des ports (aujourd'hui on achète dans la page `/labo`).

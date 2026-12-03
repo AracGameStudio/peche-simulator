@@ -20,6 +20,7 @@ import type { SaveData } from './save';
 import { fishingSpot } from './world';
 import { shipAtPort } from './navigation';
 import { ownedDice } from './equipment';
+import { dieName } from './gear';
 
 /**
  * Actions du joueur sur la partie. Toutes modifient `state` en place et
@@ -138,7 +139,7 @@ export function sellAll(state: SaveData): number {
 	return earned;
 }
 
-/** Nombre total de crans d'amélioration des dés depuis le départ (d4 = 0, d6 = 1...). */
+/** Nombre total de crans d'amélioration des dés depuis la pièce (pièce = 0, d4 = 1, d6 = 2...). */
 export function faceSteps(dice: number[]): number {
 	return dice.reduce((sum, f) => sum + (DIE_FACES as readonly number[]).indexOf(f), 0);
 }
@@ -192,14 +193,14 @@ export function upgradeOffers(state: SaveData): UpgradeOffer[] {
 	return [
 		{
 			id: 'upgradeDie',
-			label: dieFaces ? `Améliorer un dé (d${dieFaces} → d${nextFaces})` : 'Améliorer un dé',
+			label: dieFaces ? `Améliorer un dé (${dieName(dieFaces)} → ${dieName(nextFaces!)})` : 'Améliorer un dé',
 			description: 'Le plus petit dé gagne des faces.',
 			cost: die === -1 ? null : upgradeDieCost(faceSteps(ownedDice(state)))
 		},
 		{
 			id: 'addDie',
-			label: 'Ajouter un dé (d4)',
-			description: `Un dé de plus à chaque lancer (max ${MAX_DICE}).`,
+			label: 'Ajouter un dé (une pièce)',
+			description: `Une pièce de plus à chaque lancer, à améliorer jusqu'au d20 (max ${MAX_DICE} dés).`,
 			cost: ownedDice(state).length >= MAX_DICE ? null : addDieCost(ownedDice(state).length)
 		},
 		{

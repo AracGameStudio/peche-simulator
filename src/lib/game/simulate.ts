@@ -1,5 +1,6 @@
 import { OPEN_ZONE_IDS, BOATS, RODS, BAITS, type ZoneId } from './data';
 import { rarityOdds, type Rng } from './dice';
+import { dieName } from './gear';
 import { buy, canEnter, castLine, sellAll, upgradeOffers, teleport } from './progression';
 import { newGame, type SaveData } from './save';
 
@@ -49,7 +50,7 @@ export function simulate(casts: number, rng: Rng = Math.random): { state: SaveDa
 							? BAITS[state.bait].label
 							: o.id === 'boat'
 								? BOATS[state.boat].label
-								: `dés [${state.dice.map((f) => 'd' + f).join(' ')}]`;
+								: `dés [${state.dice.map(dieName).join(' ')}]`;
 				milestones.push({ cast, event: detail });
 				const zone = bestZone(state, 500, rng);
 				if (zone !== state.zone) {

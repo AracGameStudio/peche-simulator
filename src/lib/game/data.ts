@@ -164,8 +164,13 @@ export const MOORING = {
 };
 
 /** Faces possibles d'un dé, du plus petit au plus gros. Améliorer un dé le fait monter d'un cran. */
-export const DIE_FACES = [4, 6, 8, 10, 12, 20] as const;
-export const STARTING_DICE = [6, 6];
+/**
+ * Faces des dés, du plus petit au plus grand. Le premier « dé » est une pièce
+ * (2 faces : 1 ou 2). On commence avec une pièce, chaque dé ajouté est une
+ * pièce, et on l'améliore cran par cran jusqu'au d20.
+ */
+export const DIE_FACES = [2, 4, 6, 8, 10, 12, 20] as const;
+export const STARTING_DICE = [2];
 export const MAX_DICE = 6;
 
 export interface EquipmentTier {
@@ -213,13 +218,24 @@ export function boatWithArticle(level: number): string {
 }
 
 /** Prix pour ajouter un dé (d4) : dépend du nombre de dés déjà possédés. */
+/** Prix des dés (réglés avec le joueur automatique du Labo). */
+export const DICE_PRICES = {
+	/** Prix de la 2e pièce, puis multiplié par `addGrowth` à chaque dé de plus. */
+	addBase: 30,
+	addGrowth: 5,
+	/** Prix du premier cran d'amélioration, puis multiplié par `upgradeGrowth` à chaque cran déjà fait (tous dés confondus). */
+	upgradeBase: 6,
+	upgradeGrowth: 1.33
+};
+
+/** Prix pour ajouter une pièce quand on a déjà `diceCount` dés. */
 export function addDieCost(diceCount: number): number {
-	return Math.round(60 * Math.pow(5, diceCount - STARTING_DICE.length));
+	return Math.round(DICE_PRICES.addBase * Math.pow(DICE_PRICES.addGrowth, diceCount - STARTING_DICE.length));
 }
 
 /** Prix pour faire monter d'un cran le plus petit dé : dépend du total d'améliorations déjà faites. */
 export function upgradeDieCost(faceSteps: number): number {
-	return Math.round(20 * Math.pow(1.35, faceSteps));
+	return Math.round(DICE_PRICES.upgradeBase * Math.pow(DICE_PRICES.upgradeGrowth, faceSteps));
 }
 
 /**

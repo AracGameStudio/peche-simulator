@@ -4,7 +4,7 @@
 	import type { Game } from '$lib/game/game.svelte';
 	import { RARITY_INFO } from '$lib/game/data';
 	import { DICE_LINGER } from '$lib/game/fishing';
-	import { dieLook } from '$lib/game/gear';
+	import { dieLook, dieName } from '$lib/game/gear';
 
 	let { game, fishing, deckY }: { game: Game; fishing: Fishing; deckY: number } = $props();
 
@@ -39,9 +39,9 @@
 			<div class="dice">
 				{#each current.roll.faces as faces, i (i)}
 					{@const stopped = i < fishing.timeline.stoppedDice}
-					<div class="die" class:rolling={!stopped} class:stopped style:--delay={`${i * -0.07}s`} style:--die={dieLook(faces).color}>
+					<div class="die" class:coin={faces === 2} class:rolling={!stopped} class:stopped style:--delay={`${i * -0.07}s`} style:--die={dieLook(faces).color}>
 						<span>{shown(i)}</span>
-						<small>d{faces}</small>
+						<small>{dieName(faces)}</small>
 					</div>
 				{/each}
 				{#if current.rodBonus && allStopped}
@@ -82,6 +82,11 @@
 		font-weight: 800;
 		font-size: 1.1rem;
 		box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.18), 0 4px 8px rgba(0, 0, 0, 0.35);
+	}
+	/* La pièce est ronde, avec un liseré plus foncé. */
+	.die.coin {
+		border-radius: 50%;
+		box-shadow: inset 0 0 0 3px #b07a22;
 	}
 	.die small {
 		font-size: 0.5rem;

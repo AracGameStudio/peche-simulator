@@ -30,10 +30,11 @@ export const BAIT_KINDS: BaitKind[] = ['pain', 'asticots', 'vers', 'leurre', 'le
 export interface DieLook {
 	color: string;
 	/** Forme 3D du dé. */
-	shape: 'tetra' | 'cube' | 'octa' | 'deca' | 'dodeca' | 'icosa';
+	shape: 'coin' | 'tetra' | 'cube' | 'octa' | 'deca' | 'dodeca' | 'icosa';
 }
 
 export const DIE_LOOKS: Record<number, DieLook> = {
+	2: { color: '#d9a441', shape: 'coin' },
 	4: { color: '#6cc56c', shape: 'tetra' },
 	6: { color: '#f4f1ea', shape: 'cube' },
 	8: { color: '#5aa0e0', shape: 'octa' },
@@ -44,4 +45,9 @@ export const DIE_LOOKS: Record<number, DieLook> = {
 
 export function dieLook(faces: number): DieLook {
 	return DIE_LOOKS[faces] ?? DIE_LOOKS[6];
+}
+
+/** Nom d'un dé : « pièce » pour 2 faces, sinon « d6 », « d20 »... */
+export function dieName(faces: number): string {
+	return faces === 2 ? 'pièce' : `d${faces}`;
 }
