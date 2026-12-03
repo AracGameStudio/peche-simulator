@@ -125,6 +125,8 @@
 	onMount(() => {
 		game.load();
 		game.startAutosave();
+		// En mode dev, la console peut lire et modifier la partie (__game), par exemple pour aller à un banc.
+		if (import.meta.env.DEV) (globalThis as { __game?: Game }).__game = game;
 		return () => {
 			game.stopAutosave();
 			game.save();

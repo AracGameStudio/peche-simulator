@@ -16,6 +16,7 @@ import {
 	type MooringState
 } from './mooring';
 import { teleport } from './progression';
+import { activeSchools, nearestSchool, schoolAt, schoolEpoch, type School } from './schools';
 import type { Vec2 } from './map';
 import type { MoveInput } from './movement';
 import { fishingSpot } from './world';
@@ -35,6 +36,7 @@ export class Game {
 	/** Dernier choc contre la terre (pour l'animation : tangage, écume). */
 	bump = $state<{ id: number; time: number; strength: number; normal: Vec2; at: Vec2 } | null>(null);
 	#timer: ReturnType<typeof setInterval> | undefined;
+	#clockTimer: ReturnType<typeof setInterval> | undefined;
 
 	readonly speed = $derived(Math.hypot(this.motion.vx, this.motion.vz));
 	readonly moving = $derived(this.speed > SHIP_STOP_SPEED);
@@ -45,6 +47,22 @@ export class Game {
 	/** Ponton où l'on peut s'amarrer maintenant (bateau libre, à portée), sinon null. */
 	readonly dockNear = $derived<ZoneId | null>(this.mooring.phase === 'free' ? dockInReach(this.data.ship, this.data.zone) : null);
 	readonly moored = $derived(this.mooring.phase === 'moored');
+
+	/** Horloge des bancs de poissons (ms), avancée chaque seconde. */
+	clock = $state(Date.now());
+	/** Poissons déjà pris dans chaque banc (en mémoire : les bancs bougent de toute façon). */
+	schoolCatches = $state<Record<string, number>>({});
+	readonly epoch = $derived(schoolEpoch(this.clock));
+	/** Bancs de la zone, visibles seulement avec une boussole. */
+	readonly schools = $derived<School[]>(this.data.compass > 0 ? activeSchools(this.data.zone, this.epoch, this.schoolCatches) : []);
+	/** Le banc où se trouve le bateau. */
+	readonly school = $derived<School | null>(schoolAt(this.schools, this.data.ship));
+	readonly nearest = $derived(nearestSchool(this.schools, this.data.ship));
+
+	/** Un poisson attiré par ce banc a été pêché. */
+	schoolCatch(id: string) {
+		this.schoolCatches = { ...this.schoolCatches, [id]: (this.schoolCatches[id] ?? 0) + 1 };
+	}
 
 	load() {
 		this.data = loadFromStorage();
@@ -161,9 +179,11 @@ export class Game {
 	startAutosave() {
 		this.stopAutosave();
 		this.#timer = setInterval(() => this.save(), AUTOSAVE_MS);
+		this.#clockTimer = setInterval(() => (this.clock = Date.now()), 1000);
 	}
 
 	stopAutosave() {
 		clearInterval(this.#timer);
+		clearInterval(this.#clockTimer);
 	}
 }

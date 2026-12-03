@@ -123,6 +123,7 @@ Pour tester :
 - Clique sur **Pêcher** (ou E, ou Espace). Les dés roulent au-dessus de sa tête, puis le poisson sort de l'eau.
 - Ouvre le **carnet des poissons** avec 📖 ou la touche C.
 - Ouvre l'**inventaire** avec 🎒 ou la touche I : vends tes poissons (il faut de la place pour pêcher), change de canne, d'appât, de dés et d'habits.
+- Achète une **boussole** au Labo : elle montre les bancs de poissons, où ton poisson préféré mord plus souvent.
 - Le lien **Labo (boutique)** en bas permet d'acheter des améliorations.
 - La partie est sauvegardée dans ton navigateur.
 

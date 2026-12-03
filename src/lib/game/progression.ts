@@ -1,6 +1,7 @@
 import {
 	BAITS,
 	BOATS,
+	COMPASSES,
 	DIE_FACES,
 	INVENTORY,
 	MAX_DICE,
@@ -142,7 +143,7 @@ export function faceSteps(dice: number[]): number {
 	return dice.reduce((sum, f) => sum + (DIE_FACES as readonly number[]).indexOf(f), 0);
 }
 
-export type UpgradeId = 'rod' | 'bait' | 'boat' | 'addDie' | 'upgradeDie';
+export type UpgradeId = 'rod' | 'bait' | 'boat' | 'addDie' | 'upgradeDie' | 'compass';
 
 export interface UpgradeOffer {
 	id: UpgradeId;
@@ -179,6 +180,7 @@ export function upgradeOffers(state: SaveData): UpgradeOffer[] {
 	const rod = nextTier(RODS, state.bestRod);
 	const bait = nextTier(BAITS, state.bestBait);
 	const boat = nextTier(BOATS, state.boat);
+	const compass = nextTier(COMPASSES, state.compass);
 	const unlocked = boat
 		? zonesUnlockedBy(state.boat + 1).map((z) => ZONES[z].label + (ZONES[z].comingSoon ? ' (bientôt)' : ''))
 		: [];
@@ -213,6 +215,12 @@ export function upgradeOffers(state: SaveData): UpgradeOffer[] {
 			cost: bait?.cost ?? null
 		},
 		{
+			id: 'compass',
+			label: compass ? (state.compass === 0 ? compass.label : `${compass.label} (amélioration)`) : 'Boussole au maximum',
+			description: compass?.reveals ?? '',
+			cost: compass?.cost ?? null
+		},
+		{
 			id: 'boat',
 			label: boat?.label ?? 'Bateau au maximum',
 			description: unlocked.length ? `Débloque : ${unlocked.join(', ')}.` : '',
@@ -233,6 +241,9 @@ export function buy(state: SaveData, id: UpgradeId): boolean {
 			break;
 		case 'bait':
 			state.bait = ++state.bestBait;
+			break;
+		case 'compass':
+			state.compass++;
 			break;
 		case 'boat':
 			// On reste où l'on est : la nouvelle zone s'atteint en naviguant ou depuis un port.
