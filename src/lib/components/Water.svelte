@@ -24,6 +24,8 @@
 		length: 7,
 		/** Durée de vie de l'écume : à l'arrêt, le sillage s'efface en douceur pendant ce temps (secondes). */
 		lifetime: 2.2,
+		/** L'écume des crêtes s'efface sous le sillage (0 = pas du tout, 1 = complètement), pour qu'il reste lisible. */
+		clearCrests: 1,
 		/** Distance entre deux points de la trace (unités). */
 		spacing: 0.5,
 		/** Élargissement de la traînée en s'éloignant de la poupe (par unité de distance). */
@@ -85,6 +87,7 @@
 			uniform float uFreq;
 			uniform vec2 uFlow;
 			uniform vec2 uShip;
+			uniform vec2 uHull;
 			varying vec3 vWorld;
 			varying float vHeight;
 
@@ -98,8 +101,9 @@
 
 			void main() {
 				vec4 world = modelMatrix * vec4(position, 1.0);
-				// Les vagues se calment près du bateau pour qu'il ne passe pas sous l'eau.
-				float calm = smoothstep(1.5, 6.0, length(world.xz - uShip));
+				// Les vagues se calment près du bateau pour qu'il ne passe pas sous l'eau
+				// (zone à la taille de la coque : la poupe d'un cargo est à 7,5 unités du centre).
+				float calm = smoothstep(uHull.x * 0.8 + 1.0, uHull.x * 0.8 + 6.0, length(world.xz - uShip));
 				float h = wave(world.xz) * uAmp * mix(0.35, 1.0, calm);
 				world.y += h;
 				vWorld = world.xyz;
@@ -151,10 +155,6 @@
 				float glint = step(0.985, noise(drift * 2.5 + uTime * 0.3));
 				color += glint * 0.25;
 
-				// Écume sur les crêtes des vagues (mer, océan).
-				float crest = smoothstep(0.7, 0.95, vHeight + (noise(drift * 1.5) - 0.5) * 0.45);
-				color = mix(color, vec3(0.96, 0.98, 1.0), crest * uCrest);
-
 				// Repère du bateau : x vers la proue, y vers le flanc où l'on pêche.
 				vec2 q = p - uShip;
 				vec2 local = vec2(dot(q, uAxis), dot(q, vec2(-uAxis.y, uAxis.x)));
@@ -200,6 +200,12 @@
 					float blobs = smoothstep(${glsl(WAKE.coverage)}, ${glsl(WAKE.coverage + 0.14)}, noise(vec2(bestOdometer * ${glsl(WAKE.along)}, best * ${glsl(WAKE.across)})));
 					wake = band * fade * blobs;
 				}
+				// Écume sur les crêtes des vagues (mer, océan), effacée sous le sillage et autour de la coque :
+				// sinon ses taches blanches camouflent le sillage.
+				float crest = smoothstep(0.7, 0.95, vHeight + (noise(drift * 1.5) - 0.5) * 0.45);
+				crest *= 1.0 - clamp(max(wake, hullFoam) * ${glsl(WAKE.clearCrests)} * 2.0, 0.0, 1.0);
+				color = mix(color, vec3(0.96, 0.98, 1.0), crest * uCrest);
+
 				float foam = max(hullFoam * 0.85, wake * ${glsl(WAKE.intensity)});
 				color = mix(color, vec3(0.97, 0.99, 1.0), foam);
 
@@ -269,6 +275,11 @@
 
 	// Maillage fin autour du bateau pour la houle, grand plan plat au loin. Le maillage
 	// avance par crans d'une maille : les vagues restent fixes dans le monde.
+	// Le plan du loin doit rester sous le creux le plus profond (la houle descend jusqu'à
+	// -amplitude, soit -0,5 sur l'océan) : sinon il passe devant l'eau animée dans les creux
+	// et cache le sillage par grandes taches sombres.
+	const MAX_AMPLITUDE = Math.max(...Object.values(STYLES).map((style) => style.amplitude));
+	const FAR_PLANE_Y = -(MAX_AMPLITUDE + 0.15);
 	const NEAR_SIZE = 90;
 	const CELL = NEAR_SIZE / 180;
 	const snap = (v: number) => Math.round(v / CELL) * CELL;
@@ -278,7 +289,7 @@
 	<T.PlaneGeometry args={[NEAR_SIZE, NEAR_SIZE, 180, 180]} />
 	<T is={material} />
 </T.Mesh>
-<T.Mesh rotation.x={-Math.PI / 2} position={[ship.x, -0.08, ship.z]}>
+<T.Mesh rotation.x={-Math.PI / 2} position={[ship.x, FAR_PLANE_Y, ship.z]}>
 	<T.PlaneGeometry args={[WATER_SIZE, WATER_SIZE]} />
 	<T.MeshBasicMaterial bind:ref={farMaterial} />
 </T.Mesh>
