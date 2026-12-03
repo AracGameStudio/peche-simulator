@@ -2,8 +2,8 @@ import { WORLD_SCALE } from './data';
 import {
 	ICE,
 	ICEBERGS,
+	EAST_LANDS,
 	ISLAND,
-	LOCK_GATES,
 	PORTS,
 	REEF,
 	REGIONS,
@@ -33,7 +33,6 @@ export type DecorKind =
 	| 'snow'
 	| 'buoy'
 	| 'lighthouse'
-	| 'gate'
 	| 'mountain'
 	| 'deadtree'
 	| 'lily'
@@ -156,7 +155,7 @@ export function buildDecor(): Decor[] {
 		add('house', q, 1 + rand() * 0.6, i % 4);
 	}
 
-	// Rochers du récif, icebergs, bouées en mer, phare au port de la mer, portes de l'écluse.
+	// Rochers du récif, icebergs, bouées en mer, phare au port de la mer.
 	for (const rock of REEF) if (rock.kind === 'circle') add('rock', rock.center, rock.r);
 	for (const berg of ICEBERGS) if (berg.kind === 'circle') add('iceberg', berg.center, berg.r);
 	for (const [x, y] of [
@@ -167,16 +166,27 @@ export function buildDecor(): Decor[] {
 	] as [number, number][])
 		add('buoy', px(x, y), 1, list.length % 2);
 	add('lighthouse', px(208, 222));
-	for (const gate of LOCK_GATES) list.push({ kind: 'gate', x: gate.x, z: gate.z, s: 1, rot: 0, v: 0 });
 
-	// Montagnes au loin, derrière le lac.
-	for (const [x, y, r] of [
-		[40, 30, 22],
-		[100, 12, 18],
+	// Montagnes : entre la ville et le lac, au sud-ouest, et sur les terres de l'est.
+	const MOUNTAINS: [number, number, number][] = [
+		[235, 28, 20],
 		[28, 190, 20],
-		[262, 14, 16]
-	] as [number, number, number][])
-		add('mountain', px(x, y), r * WORLD_SCALE);
+		[560, 40, 20],
+		[650, 95, 24],
+		[780, 45, 18],
+		[870, 140, 20]
+	];
+	for (const [x, y, r] of MOUNTAINS) add('mountain', px(x, y), r * WORLD_SCALE);
+
+	// Forêt clairsemée sur les terres de l'est (loin de l'eau, elles resteraient vides sinon).
+	const nearMountain = (q: Vec2) => MOUNTAINS.some(([x, y, r]) => Math.hypot(q.x - x * WORLD_SCALE, q.z - y * WORLD_SCALE) < r * WORLD_SCALE + 3);
+	for (let x = EAST_LANDS.min.x; x < EAST_LANDS.max.x; x += 7) {
+		for (let z = EAST_LANDS.min.z; z < EAST_LANDS.max.z; z += 7) {
+			const q = { x: x + (rand() - 0.5) * 6, z: z + (rand() - 0.5) * 6 };
+			if (rand() > 0.3 || isWater(q) || nearMarsh(q) || nearMountain(q) || waterWithin(q, 14) < Infinity) continue;
+			add(rand() < 0.45 ? 'pine' : 'tree', q, 0.8 + rand() * 0.7, Math.floor(rand() * 3));
+		}
+	}
 
 	return list;
 }

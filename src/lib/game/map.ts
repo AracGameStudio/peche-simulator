@@ -1,16 +1,18 @@
 import { WORLD_SCALE, type ZoneId } from './data';
 
 /**
- * La carte du monde ouvert, tracée d'après le dessin docs/carte-monde.png
- * (910 × 685 pixels). Les coordonnées sont écrites en pixels du dessin puis
+ * La carte du monde ouvert, tracée d'après le dessin d'origine
+ * docs/carte-monde-v1.png (910 × 685 pixels). docs/carte-monde.png est
+ * l'image de la carte actuelle, générée à partir de ce fichier. Les coordonnées sont écrites en pixels du dessin puis
  * converties en unités de jeu (× WORLD_SCALE). x va vers la droite (est),
  * z vers le bas du dessin (sud) : c'est la vue de dessus de la caméra.
  *
  * Chaque zone est faite de formes d'eau. Deux zones se chevauchent un peu à
  * leurs frontières : tant qu'on reste dans le chevauchement, on garde sa zone
  * (et son bateau), ce qui évite de changer de bateau sans arrêt sur une limite.
- * La rivière traverse le fleuve (l'écluse) : une barque peut donc passer d'un
- * côté à l'autre sans entrer dans le fleuve.
+ * Le chemin suit l'ordre de progression : la rivière part de la ville de départ
+ * (tout à l'ouest) et se jette dans le lac ; le lac, au nord, est la source du
+ * fleuve, qui descend jusqu'à la mer.
  */
 
 export interface Vec2 {
@@ -56,30 +58,25 @@ function shrink(shape: Shape, factor: number): Shape {
 
 // --- Les formes, d'après le dessin -------------------------------------------
 
-/** La rivière part du lac, passe l'écluse sur le fleuve et file vers la ville de départ. */
+/** La rivière part de la ville de départ, à l'ouest, et se jette dans le lac. */
 const RIVER: Shape = {
 	kind: 'river',
 	width: 16 * S,
 	points: pts([
-		[205, 104],
-		[290, 104],
-		[350, 100],
-		[400, 104],
-		[450, 110],
-		[500, 105],
-		[560, 108],
-		[620, 118],
-		[680, 122],
-		[728, 108],
-		[780, 110],
-		[840, 118],
-		[915, 124]
+		[8, 121],
+		[90, 114],
+		[160, 118],
+		[230, 110],
+		[290, 96],
+		[335, 78]
 	])
 };
-const LAKE = ellipse(175, 103, 65, 55);
+/** Le lac, au nord : il reçoit la rivière et donne naissance au fleuve. */
+const LAKE = ellipse(395, 60, 85, 48);
+/** Le fleuve sort du lac (il le chevauche un peu) et descend jusqu'à la mer. */
 const FLEUVE = polygon([
-	[350, -5],
-	[447, -5],
+	[352, 95],
+	[448, 95],
 	[450, 120],
 	[447, 240],
 	[438, 258],
@@ -208,11 +205,11 @@ export const ICEBERGS: Shape[] = [
 ];
 export const OBSTACLES: Shape[] = [ISLAND, ICE, ...REEF, ...ICEBERGS];
 
-/** La ville de départ, au nord de la rivière. */
-export const TOWN = { min: p(620, 8), max: p(815, 88) };
+/** La ville de départ, tout à l'ouest, au nord du début de la rivière. */
+export const TOWN = { min: p(8, 18), max: p(150, 92) };
 
-/** Portes de l'écluse : là où la rivière croise les rives du fleuve. */
-export const LOCK_GATES: Vec2[] = [p(349, 101), p(449, 110)];
+/** Grandes terres à l'est du fleuve, plantées d'une forêt et de montagnes. */
+export const EAST_LANDS = { min: p(475, 10), max: p(905, 205) };
 
 // --- Ports ------------------------------------------------------------------
 
@@ -233,8 +230,8 @@ const WEST = Math.PI;
 const SOUTH = -Math.PI / 2;
 
 export const PORTS: Record<ZoneId, Port> = {
-	riviere: { zone: 'riviere', label: 'Ville de départ', dock: p(728, 93), berth: p(728, 108), heading: WEST },
-	lac: { zone: 'lac', label: 'Port du Lac', dock: p(225, 62), berth: p(195, 82), heading: WEST },
+	riviere: { zone: 'riviere', label: 'Ville de départ', dock: p(70, 100), berth: p(70, 116), heading: EAST },
+	lac: { zone: 'lac', label: 'Port du Lac', dock: p(340, 40), berth: p(365, 52), heading: EAST },
 	fleuve: { zone: 'fleuve', label: 'Port du Fleuve', dock: p(340, 175), berth: p(398, 180), heading: SOUTH },
 	mer: { zone: 'mer', label: 'Port de la Mer', dock: p(234, 240), berth: p(234, 272), heading: EAST },
 	marecage: { zone: 'marecage', label: 'Port du Marécage', dock: p(812, 282), berth: p(740, 300), heading: WEST },

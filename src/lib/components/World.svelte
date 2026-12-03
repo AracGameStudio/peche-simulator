@@ -253,20 +253,6 @@
 				<T.MeshStandardMaterial color="#c0392b" flatShading />
 			</T.Mesh>
 		</T.Group>
-	{:else if d.kind === 'gate'}
-		<!-- Écluse : une porte de chaque côté de la rivière, sur la rive du fleuve. -->
-		<T.Group position={[d.x, 0, d.z]}>
-			{#each [-1, 1] as side (side)}
-				<T.Mesh position={[0, 0.9, side * 4.6]} castShadow>
-					<T.BoxGeometry args={[0.6, 1.8, 0.6]} />
-					<T.MeshStandardMaterial color="#8a8f96" flatShading />
-				</T.Mesh>
-			{/each}
-			<T.Mesh position={[0, 1.9, 0]} castShadow>
-				<T.BoxGeometry args={[0.4, 0.25, 9.8]} />
-				<T.MeshStandardMaterial color="#6e4a26" flatShading />
-			</T.Mesh>
-		</T.Group>
 	{:else if d.kind === 'deadtree'}
 		<!-- Arbre mort du marécage : tronc gris et deux branches nues. -->
 		<T.Group position={[d.x, LAND_Y, d.z]} scale={d.s} rotation.y={d.rot}>

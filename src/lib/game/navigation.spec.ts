@@ -47,30 +47,36 @@ describe('stepShip', () => {
 	});
 
 	it('stops at a zone you do not have the boat for, and says which one', () => {
-		const start = { ...px(232, 104), heading: Math.PI };
-		const { ship, zone, blocked } = sail(start, 'riviere', { left: true }, 4, 0);
+		const start = { ...px(312, 87), heading: 0 };
+		const { ship, zone, blocked } = sail(start, 'riviere', { right: true }, 4, 0);
 		expect(zone).toBe('riviere');
 		expect(blocked).toContain('lac');
 		expect(zonesAt(ship)).toContain('riviere');
 	});
 
 	it('turns into the lake boat when entering the lake with it', () => {
-		const start = { ...px(232, 104), heading: Math.PI };
-		const { zone } = sail(start, 'riviere', { left: true }, 4, 1);
+		const start = { ...px(312, 87), heading: 0 };
+		const { zone } = sail(start, 'riviere', { right: true }, 4, 1);
 		expect(zone).toBe('lac');
 	});
 
-	it('a barge going down the fleuve stays a barge when crossing the river', () => {
-		const start = { ...px(400, 60), heading: -Math.PI / 2 };
-		const { ship, zones } = sail(start, 'fleuve', { down: true }, 5, 2);
-		expect(ship.z).toBeGreaterThan(px(0, 120).z);
-		expect(new Set(zones)).toEqual(new Set(['fleuve']));
+	it('a motor boat on the lake is stopped at the fleuve without the barge', () => {
+		const start = { ...px(400, 80), heading: -Math.PI / 2 };
+		const { ship, zone, blocked } = sail(start, 'lac', { down: true }, 4, 1);
+		expect(zone).toBe('lac');
+		expect(blocked).toContain('fleuve');
+		expect(zonesAt(ship)).toContain('lac');
 	});
 
-	it('a rowing boat crosses the fleuve through the lock without entering it', () => {
-		const start = { ...px(300, 104), heading: 0 };
-		const { ship, zones } = sail(start, 'riviere', { right: true }, 18, 0);
-		expect(ship.x).toBeGreaterThan(px(460, 0).x);
-		expect(new Set(zones)).toEqual(new Set(['riviere']));
+	it('goes down from the lake into the fleuve with the barge, and back up', () => {
+		const down = sail({ ...px(400, 80), heading: -Math.PI / 2 }, 'lac', { down: true }, 5, 2);
+		expect(down.zone).toBe('fleuve');
+		const up = sail(down.ship, 'fleuve', { up: true }, 6, 2);
+		expect(up.zone).toBe('lac');
+	});
+
+	it('the river never leads into the fleuve directly', () => {
+		const { zones } = sail({ ...px(160, 118), heading: 0 }, 'riviere', { right: true }, 20, 4);
+		expect(zones).not.toContain('fleuve');
 	});
 });
