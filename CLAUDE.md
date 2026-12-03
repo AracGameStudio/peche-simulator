@@ -49,7 +49,7 @@ Avant chaque PR : `npm run check` et `npm test` doivent passer.
   - `map.ts` : **la carte du monde ouvert** (formes d'eau de chaque zone, terres, ports). `docs/carte-monde.png` en est l'image (générée depuis ce fichier) ; `docs/carte-monde-v1.png` est le dessin d'origine. `zonesAt(x, z)` dit dans quelle(s) zone(s) on est.
   - `navigation.ts` : pilotage du bateau (accélération, virage, collisions, blocage à l'entrée d'une zone fermée, changement de zone).
   - `world.ts` : apparence du bateau et de l'ambiance de chaque zone. `movement.ts` : direction des touches.
-  - `decor.ts` : décor du monde (arbres, roseaux, maisons, rochers...), placé une fois pour toutes.
+  - `decor.ts` : décor du monde (maisons, rochers, et la végétation des rives par zone : chênes et buis sur la rivière, peupliers et bouleaux au lac, saules sur le fleuve, cocotiers en mer, cyprès au marécage, bananiers et fougères aux tropiques, blocs de glace au pôle), placé une fois pour toutes. Réglages : `VEGETATION`. **Règle de la caméra** : sur une berge qui a de l'eau juste au nord (côté caméra), seulement des plantes basses (`maxHeightAt`, testé). Le rendu fusionne le décor immobile par carré de 20 unités (`components/decorMeshes.ts`, une matière, couleurs par sommet).
   - `audio.ts` : tous les sons synthétisés en Web Audio (aucun fichier audio).
   - `gear.ts` : apparence de l'équipement (couleur de canne, appât, dés).
   - `simulate.ts` : joueur automatique pour mesurer le rythme de progression.
@@ -127,7 +127,7 @@ Note : la demande initiale disait « péniche sur l'océan ». Une péniche est 
 
 ## État actuel et suite
 
-Fait (PR #1 à #12) : socle, moteur de dés, pêche animée, une carte par zone, 100 poissons, pingouin, ambiance et musique, menu, équipement visible, carnet des poissons, guide débutant. Puis : **monde ouvert** (une seule carte, navigation, bateau qui se transforme, ports et téléportation), **ouverture du marécage, des tropiques et du pôle** (60 poissons, décor, équilibrage), et **nouveau tracé** : lac au nord comme source du fleuve, rivière à l'ouest seulement, ville de départ tout à l'ouest. Puis sillage, mouettes, rebond du bateau, et **poissons runiques**.
+Fait (PR #1 à #13) : socle, moteur de dés, pêche animée, une carte par zone, 100 poissons, pingouin, ambiance et musique, menu, équipement visible, carnet des poissons, guide débutant. Puis : **monde ouvert** (une seule carte, navigation, bateau qui se transforme, ports et téléportation), **ouverture du marécage, des tropiques et du pôle** (60 poissons, décor, équilibrage), et **nouveau tracé** : lac au nord comme source du fleuve, rivière à l'ouest seulement, ville de départ tout à l'ouest. Puis sillage, mouettes, rebond du bateau, **poissons runiques**, et **végétation des rives**.
 
 **Prochaines étapes :**
 1. La boutique dans le menu des ports (aujourd'hui on achète dans la page `/labo`).

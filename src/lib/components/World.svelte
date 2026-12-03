@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { T, useTask } from '@threlte/core';
-	import { CanvasTexture, SRGBColorSpace } from 'three';
+	import { T, useTask, useThrelte } from '@threlte/core';
+	import { onDestroy } from 'svelte';
+	import { CanvasTexture, SRGBColorSpace, type BufferGeometry } from 'three';
 	import {
 		ICE,
 		ICEBERGS,
@@ -14,6 +15,7 @@
 		type Shape
 	} from '$lib/game/map';
 	import { buildDecor, chunkDecor, chunksAround, type Decor } from '$lib/game/decor';
+	import { ANIMATED_KINDS, DECOR_MATERIAL, buildDecorGeometry } from './decorMeshes';
 	import type { Ship } from '$lib/game/navigation';
 	import Port from './Port.svelte';
 
@@ -117,18 +119,67 @@
 
 	const terrain = paintTerrain();
 
-	const { chunks, always } = chunkDecor(buildDecor());
+	const decor = buildDecor();
+	// Le décor immobile est fusionné par carré de carte (un maillage par carré, decorMeshes.ts) ;
+	// seuls les éléments animés restent des objets à part.
+	const animated = chunkDecor(decor.filter((d) => ANIMATED_KINDS.includes(d.kind)));
+	const still = chunkDecor(decor.filter((d) => !ANIMATED_KINDS.includes(d.kind)));
+	/** Les montagnes, visibles de loin, forment un maillage toujours affiché. */
+	const alwaysGeometry = buildDecorGeometry(still.always, LAND_Y);
+
 	const chunkKeys = $derived(chunksAround(ship.x, ship.z).join('|'));
-	const nearby = $derived(chunkKeys.split('|').flatMap((key) => chunks.get(key) ?? []));
+	const nearbyAnimated = $derived(chunkKeys.split('|').flatMap((key) => animated.chunks.get(key) ?? []));
+
+	/** Maillages des carrés déjà construits ; ceux qui s'éloignent trop du bateau sont libérés. */
+	const tileCache = new Map<string, BufferGeometry>();
+	const tiles = $derived(
+		chunkKeys
+			.split('|')
+			.filter((key) => still.chunks.has(key))
+			.map((key) => {
+				let geometry = tileCache.get(key);
+				if (!geometry) {
+					geometry = buildDecorGeometry(still.chunks.get(key)!, LAND_Y);
+					tileCache.set(key, geometry);
+				}
+				return { key, geometry };
+			})
+	);
+	$effect(() => {
+		// Un carré à plus de 4 carrés du bateau est libéré (il sera reconstruit si l'on revient).
+		const keep = new Set(chunksAround(ship.x, ship.z, 4));
+		void chunkKeys;
+		for (const [key, geometry] of tileCache) {
+			if (!keep.has(key)) {
+				geometry.dispose();
+				tileCache.delete(key);
+			}
+		}
+	});
+	onDestroy(() => {
+		for (const geometry of tileCache.values()) geometry.dispose();
+		tileCache.clear();
+		alwaysGeometry.dispose();
+	});
+
+	// En mode dev, la console peut vérifier le décor en mémoire (__decorTiles) et le coût d'une image (__renderInfo).
+	const { renderer } = useThrelte();
+	if (import.meta.env.DEV)
+		(globalThis as { __renderInfo?: () => { calls: number; triangles: number } }).__renderInfo = () => ({
+			calls: renderer.info.render.calls,
+			triangles: renderer.info.render.triangles
+		});
+	if (import.meta.env.DEV)
+		(globalThis as { __decorTiles?: () => { tiles: number; vertices: number } }).__decorTiles = () => ({
+			tiles: tileCache.size,
+			vertices: [...tileCache.values()].reduce((n, g) => n + g.getAttribute('position').count, 0)
+		});
 
 	let time = $state(0);
 	useTask((delta) => {
 		time += delta;
 	});
 
-	const TREE_COLORS = ['#3f8f3a', '#57a843', '#4c9a3c'];
-	const HOUSE_COLORS = ['#e8d8b8', '#d9b99b', '#f0e6d2', '#c9a27e'];
-	const ROOF_COLORS = ['#b5523b', '#7a4e3a', '#4f6d8a', '#b5523b'];
 </script>
 
 <!-- Terrain : plan peint, troué là où il y a de l'eau. -->
@@ -147,81 +198,7 @@
 {/each}
 
 {#snippet prop(d: Decor)}
-	{#if d.kind === 'tree'}
-		<T.Group position={[d.x, LAND_Y, d.z]} scale={d.s} rotation.y={d.rot}>
-			<T.Mesh position.y={0.6} castShadow>
-				<T.CylinderGeometry args={[0.12, 0.18, 1.2, 5]} />
-				<T.MeshStandardMaterial color="#7a5230" flatShading />
-			</T.Mesh>
-			<T.Mesh position.y={1.6} castShadow>
-				<T.DodecahedronGeometry args={[0.9, 0]} />
-				<T.MeshStandardMaterial color={TREE_COLORS[d.v]} flatShading />
-			</T.Mesh>
-		</T.Group>
-	{:else if d.kind === 'pine'}
-		<T.Group position={[d.x, LAND_Y, d.z]} scale={d.s}>
-			<T.Mesh position.y={0.3}>
-				<T.CylinderGeometry args={[0.1, 0.14, 0.6, 5]} />
-				<T.MeshStandardMaterial color="#6b4a2b" flatShading />
-			</T.Mesh>
-			<T.Mesh position.y={1.4} castShadow>
-				<T.ConeGeometry args={[0.75, 2.2, 6]} />
-				<T.MeshStandardMaterial color="#2f6f3a" flatShading />
-			</T.Mesh>
-		</T.Group>
-	{:else if d.kind === 'palm'}
-		<T.Group position={[d.x, LAND_Y, d.z]} scale={d.s} rotation.y={d.rot}>
-			<T.Mesh position={[0.15, 0.9, 0]} rotation.z={-0.2} castShadow>
-				<T.CylinderGeometry args={[0.08, 0.13, 1.8, 5]} />
-				<T.MeshStandardMaterial color="#9a7448" flatShading />
-			</T.Mesh>
-			{#each [0, 1, 2, 3, 4] as i (i)}
-				<T.Mesh position={[0.32, 1.8, 0]} rotation={[0, (i / 5) * Math.PI * 2, 0.5]} castShadow>
-					<T.BoxGeometry args={[1.3, 0.04, 0.3]} />
-					<T.MeshStandardMaterial color="#3e9a3a" flatShading />
-				</T.Mesh>
-			{/each}
-		</T.Group>
-	{:else if d.kind === 'reed'}
-		<T.Group position={[d.x, LAND_Y - 0.1, d.z]} scale={d.s} rotation.y={d.rot}>
-			{#each [-0.12, 0, 0.12] as dx, i (i)}
-				<T.Mesh position={[dx, 0.35, i * 0.05]} rotation.z={dx * 1.5}>
-					<T.CylinderGeometry args={[0.02, 0.03, 0.7, 4]} />
-					<T.MeshStandardMaterial color="#6b8e23" />
-				</T.Mesh>
-			{/each}
-		</T.Group>
-	{:else if d.kind === 'house'}
-		<T.Group position={[d.x, LAND_Y, d.z]} scale={d.s}>
-			<T.Mesh position.y={0.8} castShadow receiveShadow>
-				<T.BoxGeometry args={[3, 1.6, 2.4]} />
-				<T.MeshStandardMaterial color={HOUSE_COLORS[d.v]} flatShading />
-			</T.Mesh>
-			<T.Mesh position.y={2} rotation.y={Math.PI / 4} castShadow>
-				<T.ConeGeometry args={[2.2, 1.2, 4]} />
-				<T.MeshStandardMaterial color={ROOF_COLORS[d.v]} flatShading />
-			</T.Mesh>
-			<T.Mesh position={[0, 0.5, 1.21]}>
-				<T.BoxGeometry args={[0.6, 1, 0.02]} />
-				<T.MeshStandardMaterial color="#6e4a26" />
-			</T.Mesh>
-		</T.Group>
-	{:else if d.kind === 'rock'}
-		<T.Mesh position={[d.x, 0.2, d.z]} rotation.y={d.rot} scale={[d.s * 0.9, d.s * 0.35, d.s * 0.9]} castShadow>
-			<T.DodecahedronGeometry args={[1, 0]} />
-			<T.MeshStandardMaterial color="#7d8288" flatShading />
-		</T.Mesh>
-	{:else if d.kind === 'iceberg'}
-		<T.Mesh position={[d.x, 0.4, d.z]} rotation.y={d.rot} scale={[d.s, d.s * 0.45, d.s * 0.85]} castShadow>
-			<T.DodecahedronGeometry args={[1, 0]} />
-			<T.MeshStandardMaterial color="#f2f8fc" flatShading />
-		</T.Mesh>
-	{:else if d.kind === 'snow'}
-		<T.Mesh position={[d.x, LAND_Y, d.z]} scale={[d.s, d.s * 0.5, d.s]}>
-			<T.SphereGeometry args={[1, 6, 4, 0, Math.PI * 2, 0, Math.PI / 2]} />
-			<T.MeshStandardMaterial color="#ffffff" flatShading />
-		</T.Mesh>
-	{:else if d.kind === 'buoy'}
+	{#if d.kind === 'buoy'}
 		<T.Group position={[d.x, Math.sin(time * 1.5 + d.x) * 0.1, d.z]}>
 			<T.Mesh position.y={0.3} castShadow>
 				<T.ConeGeometry args={[0.4, 1, 8]} />
@@ -253,49 +230,6 @@
 				<T.MeshStandardMaterial color="#c0392b" flatShading />
 			</T.Mesh>
 		</T.Group>
-	{:else if d.kind === 'deadtree'}
-		<!-- Arbre mort du marécage : tronc gris et deux branches nues. -->
-		<T.Group position={[d.x, LAND_Y, d.z]} scale={d.s} rotation.y={d.rot}>
-			<T.Mesh position.y={0.9} rotation.z={0.08} castShadow>
-				<T.CylinderGeometry args={[0.08, 0.16, 1.8, 5]} />
-				<T.MeshStandardMaterial color="#7a7266" flatShading />
-			</T.Mesh>
-			{#each [-1, 1] as side (side)}
-				<T.Mesh position={[side * 0.25, 1.35 + side * 0.15, 0]} rotation.z={side * -0.8}>
-					<T.CylinderGeometry args={[0.03, 0.06, 0.7, 4]} />
-					<T.MeshStandardMaterial color="#6a6258" flatShading />
-				</T.Mesh>
-			{/each}
-		</T.Group>
-	{:else if d.kind === 'lily'}
-		<T.Group position={[d.x, 0.05, d.z]} rotation.y={d.rot} scale={d.s}>
-			<T.Mesh>
-				<T.CylinderGeometry args={[0.45, 0.45, 0.03, 9, 1, false, 0.4, Math.PI * 2 - 0.4]} />
-				<T.MeshStandardMaterial color="#4f8f3a" flatShading />
-			</T.Mesh>
-			{#if d.v}
-				<T.Mesh position={[0.1, 0.1, 0.05]}>
-					<T.DodecahedronGeometry args={[0.13, 0]} />
-					<T.MeshStandardMaterial color="#f4a8c8" flatShading />
-				</T.Mesh>
-			{/if}
-		</T.Group>
-	{:else if d.kind === 'hut'}
-		<!-- Paillote des tropiques. -->
-		<T.Group position={[d.x, LAND_Y, d.z]} scale={d.s} rotation.y={d.rot}>
-			<T.Mesh position.y={0.6} castShadow>
-				<T.CylinderGeometry args={[0.9, 0.9, 1.2, 8]} />
-				<T.MeshStandardMaterial color="#c9a46a" flatShading />
-			</T.Mesh>
-			<T.Mesh position.y={1.6} castShadow>
-				<T.ConeGeometry args={[1.5, 1.2, 8]} />
-				<T.MeshStandardMaterial color="#d8b860" flatShading />
-			</T.Mesh>
-			<T.Mesh position={[0, 0.45, 0.89]}>
-				<T.BoxGeometry args={[0.5, 0.9, 0.04]} />
-				<T.MeshStandardMaterial color="#6e4a26" />
-			</T.Mesh>
-		</T.Group>
 	{:else if d.kind === 'penguin'}
 		<!-- Petits manchots de la banquise (des cousins du héros, sans ciré). -->
 		<T.Group position={[d.x, LAND_Y, d.z]} scale={d.s * 0.6} rotation.y={Math.sin(time * 0.5 + d.x) * 0.4}>
@@ -316,21 +250,18 @@
 				<T.MeshStandardMaterial color="#f39c32" />
 			</T.Mesh>
 		</T.Group>
-	{:else if d.kind === 'mountain'}
-		<T.Mesh position={[d.x, LAND_Y + d.s * 0.6, d.z]} rotation.y={d.rot}>
-			<T.ConeGeometry args={[d.s, d.s * 1.2, 7]} />
-			<T.MeshStandardMaterial color="#7d8a7a" flatShading />
-		</T.Mesh>
-		<T.Mesh position={[d.x, LAND_Y + d.s * 1.02, d.z]} rotation.y={d.rot}>
-			<T.ConeGeometry args={[d.s * 0.3, d.s * 0.36, 7]} />
-			<T.MeshStandardMaterial color="#f4f6f7" flatShading />
-		</T.Mesh>
-	{/if}
+		{/if}
 {/snippet}
 
-{#each always as d, i (i)}
+<!-- Décor immobile : un maillage fusionné par carré proche du bateau, plus les montagnes. -->
+<T.Mesh geometry={alwaysGeometry} material={DECOR_MATERIAL} />
+{#each tiles as tile (tile.key)}
+	<T.Mesh geometry={tile.geometry} material={DECOR_MATERIAL} castShadow />
+{/each}
+
+{#each animated.always as d, i (i)}
 	{@render prop(d)}
 {/each}
-{#each nearby as d (d)}
+{#each nearbyAnimated as d (d)}
 	{@render prop(d)}
 {/each}
