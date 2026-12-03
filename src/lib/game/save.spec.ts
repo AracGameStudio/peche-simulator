@@ -49,7 +49,9 @@ describe('parseSave', () => {
 
 	it('keeps a valid boat position from a version 3 save', () => {
 		const ship = { ...shipAtPort('riviere'), x: shipAtPort('riviere').x - 3 };
-		expect(parseSave(JSON.stringify({ ...newGame(), ship })).ship).toEqual(ship);
+		const loaded = parseSave(JSON.stringify({ ...newGame(), ship, moored: null }));
+		expect(loaded.ship).toEqual(ship);
+		expect(loaded.moored).toBeNull();
 	});
 
 	it('sends a boat stranded on land or in a forbidden zone back to port', () => {

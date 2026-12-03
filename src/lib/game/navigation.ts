@@ -1,7 +1,8 @@
 import { SHIP_ACCELERATION, SHIP_BOUNCE, SHIP_TURN_RATE, ZONE_BOATS, type ZoneId } from './data';
-import { PORTS, pickZone, zonesAt, type Vec2 } from './map';
+import { pickZone, zonesAt, type Vec2 } from './map';
 import { inputDirection, type MoveInput } from './movement';
-import { MAPS } from './world';
+import { boxesOverlap, closestOnBox, hullBox, hullPoints, type Ship } from './hull';
+import { DOCK_BOXES, mooredShip } from './docks';
 
 /**
  * Navigation du bateau dans le monde ouvert : accélération vers la direction
@@ -9,12 +10,8 @@ import { MAPS } from './world';
  * l'entrée d'une zone dont on n'a pas le bateau, et changement de zone.
  */
 
-export interface Ship {
-	x: number;
-	z: number;
-	/** Rotation Y : 0 = proue vers l'est (+x), π/2 = vers le nord (-z). */
-	heading: number;
-}
+export type { Ship } from './hull';
+export { hullPoints } from './hull';
 
 export interface Motion {
 	vx: number;
@@ -23,33 +20,9 @@ export interface Motion {
 
 export type CanEnter = (zone: ZoneId) => boolean;
 
-/** Le bateau à quai dans le port d'une zone. */
+/** Le bateau à quai dans le port d'une zone : amarré le long de la tête du ponton. */
 export function shipAtPort(zone: ZoneId): Ship {
-	const port = PORTS[zone];
-	return { x: port.berth.x, z: port.berth.z, heading: port.heading };
-}
-
-/** Points de la coque à tester : centre, proue, poupe et quatre points sur les flancs. */
-export function hullPoints(ship: Ship, zone: ZoneId): Vec2[] {
-	const { length, width } = MAPS[zone].hull;
-	const hl = length / 2;
-	const hw = width / 2;
-	const cos = Math.cos(ship.heading);
-	const sin = Math.sin(ship.heading);
-	// Repère du bateau (x vers la proue, z vers tribord) → monde.
-	const toWorld = (lx: number, lz: number): Vec2 => ({
-		x: ship.x + lx * cos + lz * sin,
-		z: ship.z - lx * sin + lz * cos
-	});
-	return [
-		toWorld(0, 0),
-		toWorld(hl, 0),
-		toWorld(-hl, 0),
-		toWorld(hl * 0.5, hw),
-		toWorld(hl * 0.5, -hw),
-		toWorld(-hl * 0.5, hw),
-		toWorld(-hl * 0.5, -hw)
-	];
+	return mooredShip(zone);
 }
 
 export interface Placement {
@@ -60,11 +33,25 @@ export interface Placement {
 	land: Vec2[];
 }
 
-/** Le bateau peut-il se trouver là ? Chaque point doit être dans une eau autorisée. */
-export function placement(points: Vec2[], current: ZoneId, canEnter: CanEnter): Placement {
+/**
+ * Le bateau peut-il se trouver là ? Chaque point doit être dans une eau autorisée,
+ * et la coque (si on la donne) ne doit toucher aucun ponton.
+ */
+export function placement(points: Vec2[], current: ZoneId, canEnter: CanEnter, hull?: Ship): Placement {
 	let blocked: ZoneId | null = null;
 	let ok = true;
 	const land: Vec2[] = [];
+	if (hull) {
+		const box = hullBox(hull, current);
+		for (const dock of DOCK_BOXES) {
+			if (Math.hypot(dock.x - hull.x, dock.z - hull.z) > dock.halfLength + dock.halfWidth + box.halfLength + box.halfWidth) continue;
+			if (boxesOverlap(box, dock)) {
+				ok = false;
+				// Le point du ponton le plus proche du bateau : on rebondit dans l'autre sens.
+				land.push(closestOnBox(dock, hull));
+			}
+		}
+	}
 	for (const point of points) {
 		const zones = zonesAt(point);
 		if (zones.length === 0) {
@@ -81,7 +68,7 @@ export function placement(points: Vec2[], current: ZoneId, canEnter: CanEnter): 
 
 /** Le bateau rentre-t-il entièrement dans l'eau de sa zone, à cet endroit ? */
 export function shipFits(ship: Ship, zone: ZoneId, canEnter: CanEnter): boolean {
-	return zonesAt(ship).includes(zone) && placement(hullPoints(ship, zone), zone, canEnter).ok;
+	return zonesAt(ship).includes(zone) && placement(hullPoints(ship, zone), zone, canEnter, ship).ok;
 }
 
 const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -177,9 +164,10 @@ export function stepShip({ ship, motion, input, delta, zone, canEnter }: StepInp
 	}
 
 	// Si le bateau déborde déjà (il vient de se transformer en plus gros), on ne teste que son centre.
-	const fitsNow = placement(hullPoints(ship, zone), zone, canEnter).ok;
+	// (Pareil s'il chevauche un ponton : on le laisse s'en dégager.)
+	const fitsNow = placement(hullPoints(ship, zone), zone, canEnter, ship).ok;
 	const test = (candidate: Ship) =>
-		placement(fitsNow ? hullPoints(candidate, zone) : [candidate], zone, canEnter);
+		fitsNow ? placement(hullPoints(candidate, zone), zone, canEnter, candidate) : placement([candidate], zone, canEnter);
 
 	// Tentatives, de la meilleure à la plus prudente. Pour chaque déplacement, on essaie
 	// aussi sans tourner : si le virage ferait toucher la terre à la coque, on avance

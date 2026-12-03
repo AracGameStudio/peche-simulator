@@ -18,6 +18,7 @@
 	import { ANIMATED_KINDS, DECOR_DEPTH_MATERIAL, DECOR_MATERIAL, buildDecorGeometry } from './decorMeshes';
 	import type { Ship } from '$lib/game/navigation';
 	import Port from './Port.svelte';
+	import { DOCKS } from '$lib/game/docks';
 	import CuteEye from './CuteEye.svelte';
 
 	/**
@@ -192,8 +193,8 @@
 	<T.MeshStandardMaterial map={terrain} alphaTest={0.5} color="#a08a60" roughness={1} />
 </T.Mesh>
 
-{#each Object.values(PORTS) as port (port.zone)}
-	<Port {port} landY={LAND_Y} />
+{#each Object.values(DOCKS) as dock (dock.zone)}
+	<Port {dock} landY={LAND_Y} />
 {/each}
 
 {#snippet prop(d: Decor)}

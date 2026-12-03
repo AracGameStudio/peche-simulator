@@ -312,17 +312,3 @@ export function pickZone(current: ZoneId, candidates: ZoneId[], canEnter: (zone:
 	if (candidates.includes(current)) return current;
 	return candidates.find(canEnter) ?? null;
 }
-
-/** Port le plus proche du bateau, s'il est à portée. */
-export function portNear(q: Vec2, radius: number): Port | null {
-	let best: Port | null = null;
-	let bestDistance = radius;
-	for (const port of Object.values(PORTS)) {
-		const d = Math.hypot(q.x - port.berth.x, q.z - port.berth.z);
-		if (d <= bestDistance) {
-			best = port;
-			bestDistance = d;
-		}
-	}
-	return best;
-}

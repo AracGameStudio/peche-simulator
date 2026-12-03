@@ -2,8 +2,8 @@
 	import { untrack } from 'svelte';
 	import type { Game } from '$lib/game/game.svelte';
 	import type { Fishing } from '$lib/game/fishing.svelte';
-	import { BOATS, RARITY_INFO, RUNIC, ZONES, type ZoneId } from '$lib/game/data';
-	import { canEnter, inventoryCount, inventoryValue, sellAll, teleport, zonesUnlockedBy } from '$lib/game/progression';
+	import { BOATS, RARITY_INFO, RUNIC, ZONES, boatWithArticle, type ZoneId } from '$lib/game/data';
+	import { canEnter, inventoryCount, inventoryValue, sellAll, zonesUnlockedBy } from '$lib/game/progression';
 	import { PORTS } from '$lib/game/map';
 	import { MAPS } from '$lib/game/world';
 	import FishViewer from './fish/FishViewer.svelte';
@@ -17,6 +17,7 @@
 		fishing,
 		onfish,
 		onport,
+		onunmoor,
 		onmenu,
 		onbook
 	}: {
@@ -24,6 +25,7 @@
 		fishing: Fishing;
 		onfish: () => void;
 		onport: () => void;
+		onunmoor: () => void;
 		onmenu: () => void;
 		onbook: () => void;
 	} = $props();
@@ -76,7 +78,7 @@
 		if (!zone) return null;
 		const info = ZONES[zone];
 		if (info.comingSoon) return `🚧 ${info.label} : bientôt disponible`;
-		return `🔒 ${info.label} : il te faut le ${BOATS[info.requiredBoat].label}`;
+		return `🔒 ${info.label} : il te faut ${boatWithArticle(info.requiredBoat)}`;
 	});
 
 	// Nouveau bateau : on annonce les zones qu'il ouvre, avec un raccourci vers leur port.
@@ -90,14 +92,18 @@
 		lastBoat = boat;
 	});
 
+	/** Le raccourci « Y aller » est un service du port : seulement amarré. */
 	function goToPort(zone: ZoneId) {
-		if (fishing.busy) return;
+		if (fishing.busy || !game.port) return;
 		fishing.dismiss();
-		teleport(game.data, zone);
-		game.stop();
-		game.save();
+		game.travel(zone);
 		newBoat = null;
 	}
+
+	/** Pendant l'amarrage ou le largage, un petit message dit ce qui se passe. */
+	const mooringText = $derived(
+		{ free: null, approach: '⚓ Approche du ponton…', tying: '🪢 On attache les amarres…', moored: null, untying: '⛵ On largue les amarres…' }[game.mooring.phase]
+	);
 
 	// Carton de titre à chaque arrivée dans une zone.
 	let arrival = $state<ZoneId | null>(null);
@@ -132,9 +138,13 @@
 	{#if newBoat}
 		<div class="new-boat">
 			<strong>Nouveau bateau : {newBoat.boat} !</strong>
-			{#each newBoat.zones as zone (zone)}
-				<button onclick={() => goToPort(zone)}>⚓ Y aller : {PORTS[zone].label}</button>
-			{/each}
+			{#if game.port}
+				{#each newBoat.zones as zone (zone)}
+					<button onclick={() => goToPort(zone)}>⚓ Y aller : {PORTS[zone].label}</button>
+				{/each}
+			{:else}
+				<span class="hint">Amarre-toi à un ponton pour y aller.</span>
+			{/if}
 			<button class="later" onclick={() => (newBoat = null)}>Plus tard</button>
 		</div>
 	{/if}
@@ -224,8 +234,16 @@
 				<button class="fish-button" onclick={onfish}>🎣 Pêcher <kbd>E</kbd></button>
 				{#if game.port}
 					<button class="port-button" onclick={onport}>⚓ {game.port.label} <kbd>P</kbd></button>
+					<button class="port-button leave" onclick={onunmoor}>⛵ Larguer <kbd>L</kbd></button>
+				{:else if game.dockNear}
+					<button class="port-button" onclick={onport}>⚓ S'amarrer · {PORTS[game.dockNear].label} <kbd>P</kbd></button>
 				{/if}
 			</div>
+		{/if}
+		{#if mooringText}
+			<div class="mooring" role="status">{mooringText}</div>
+		{:else if game.moored}
+			<div class="mooring" role="status">Amarré · {PORTS[game.mooring.dock!].label}</div>
 		{/if}
 		<div class="help">
 			{ZONES[game.data.zone].label} · {MAPS[game.data.zone].boatName} · ZQSD / WASD / flèches pour naviguer · <a href="/labo">Labo (boutique)</a>
@@ -305,6 +323,23 @@
 		gap: 10px;
 		flex-wrap: wrap;
 		justify-content: center;
+	}
+	.mooring {
+		padding: 4px 12px;
+		border-radius: 999px;
+		background: rgba(255, 250, 240, 0.85);
+		color: #2f4f6a;
+		font-weight: 700;
+		font-size: 0.85rem;
+	}
+	.port-button.leave {
+		background: #2f6f9a;
+		color: #fff;
+		box-shadow: 0 4px 0 #1f4d6c;
+	}
+	.hint {
+		font-size: 0.85rem;
+		opacity: 0.85;
 	}
 	.port-button {
 		font-size: 1.1rem;

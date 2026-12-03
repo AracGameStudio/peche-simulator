@@ -1,6 +1,7 @@
 import type { Vec2 } from './movement';
 import { fishingSpot } from './world';
 import { shipAtPort, shipFits, type Ship } from './navigation';
+import { atBerth } from './mooring';
 import { migrateFishId } from './species';
 import { LOG_LIMIT, type CatchEntry, type SpeciesStats } from './measures';
 import { STARTING_DICE, ZONE_IDS, DIE_FACES, RODS, BAITS, BOATS, MAX_DICE, boatCanEnter, type ZoneId } from './data';
@@ -17,6 +18,8 @@ export interface SaveData {
 	player: Vec2;
 	/** Position et cap du bateau sur la carte du monde. */
 	ship: Ship;
+	/** Ponton (zone du port) auquel le bateau est amarré, ou null s'il navigue librement. */
+	moored: ZoneId | null;
 	/** Nombre de faces de chaque dé possédé. */
 	dice: number[];
 	rod: number;
@@ -45,6 +48,7 @@ export function newGame(): SaveData {
 		money: 0,
 		player: fishingSpot('riviere'),
 		ship: shipAtPort('riviere'),
+		moored: 'riviere',
 		dice: [...STARTING_DICE],
 		rod: 0,
 		bait: 0,
@@ -152,13 +156,18 @@ export function parseSave(raw: string | null): SaveData {
 	// Avant la v3, il n'y avait pas de carte : on met le bateau à quai dans le port de sa zone.
 	// Un bateau sur la terre ou dans une zone interdite y retourne aussi.
 	const savedShip = parseShip(data.ship);
-	const ship =
-		savedShip && shipFits(savedShip, zone, (z) => boatCanEnter(boat, z)) ? savedShip : shipAtPort(zone);
+	const fits = !!savedShip && shipFits(savedShip, zone, (z) => boatCanEnter(boat, z));
+	// Amarré : on se remet exactement à sa place le long du ponton. Un bateau remis au port
+	// (ancienne sauvegarde, bateau sur la terre ou sur un ponton) y arrive amarré.
+	const moored: ZoneId | null = data.moored === zone || !fits ? zone : null;
+	// Amarré proue d'un côté ou de l'autre : on garde le sens dans lequel on s'était amarré.
+	const ship = moored ? (fits && atBerth(savedShip!, zone) ? savedShip! : shipAtPort(zone)) : savedShip!;
 	return {
 		version: SAVE_VERSION,
 		money: Math.max(0, data.money),
 		player: fishingSpot(zone),
 		ship,
+		moored,
 		dice: parseDice(data.dice),
 		rod: isLevel(data.rod, RODS.length - 1) ? data.rod : fresh.rod,
 		bait: isLevel(data.bait, BAITS.length - 1) ? data.bait : fresh.bait,

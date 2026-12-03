@@ -47,7 +47,10 @@ Avant chaque PR : `npm run check` et `npm test` doivent passer.
   - `save.ts` : sauvegarde localStorage (version 3 : position du bateau sur la carte) avec migration des anciennes sauvegardes (v1 et v2 : bateau remis au port de sa zone).
   - `fishing.ts` + `fishing.svelte.ts` : déroulé d'une pêche (lancer, attente, ferrage, résultat).
   - `map.ts` : **la carte du monde ouvert** (formes d'eau de chaque zone, terres, ports). `docs/carte-monde.png` en est l'image (générée depuis ce fichier) ; `docs/carte-monde-v1.png` est le dessin d'origine. `zonesAt(x, z)` dit dans quelle(s) zone(s) on est.
-  - `navigation.ts` : pilotage du bateau (accélération, virage, collisions, blocage à l'entrée d'une zone fermée, changement de zone).
+  - `navigation.ts` : pilotage du bateau (accélération, virage, collisions avec la terre **et les pontons**, blocage à l'entrée d'une zone fermée, changement de zone). `hull.ts` : rectangle de la coque et test de chevauchement de rectangles.
+  - `docks.ts` : **les pontons** (collés à la côte, tête en T, bittes d'amarrage, place du bateau amarré, rectangles de collision). Ceux de la mer et de l'océan gardent leur forme d'origine (océan sur flotteurs).
+  - `mooring.ts` : **amarrage** (libre → approche → attache → amarré → largage), fonctions pures. Réglages : `MOORING` dans `data.ts`.
+  - `portServices.ts` : ce qu'on peut faire au port (un onglet par service dans `PortMenu.svelte`).
   - `world.ts` : apparence du bateau et de l'ambiance de chaque zone. `movement.ts` : direction des touches.
   - `decor.ts` : décor du monde (maisons, rochers, et la végétation des rives par zone : chênes et buis sur la rivière, peupliers et bouleaux au lac, saules sur le fleuve, cocotiers en mer, cyprès au marécage, bananiers et fougères aux tropiques, blocs de glace au pôle), placé une fois pour toutes. Réglages : `VEGETATION`. **Règle de la caméra** : sur une berge qui a de l'eau juste au nord (côté caméra), seulement des plantes basses (`maxHeightAt`, testé). Les plantes se serrent au bord de l'eau (`VEGETATION.falloff`). Le rendu fusionne le décor immobile par carré de 20 unités (`components/decorMeshes.ts`, une matière, couleurs par sommet).
   - `ambience.ts` : effets de chaque zone (vent, moutons d'écume, feuilles, neige), rendus par `components/Weather.svelte` (particules calculées par la carte graphique ; balancement des plantes dans le shader du décor, `DECOR_WIND`).
@@ -78,7 +81,11 @@ Toutes les zones sont sur une seule carte (`docs/carte-monde.png`, tracée dans 
 - **Une zone sans le bon bateau est bloquée** : le bateau s'arrête à la limite et un message dit quel bateau il faut.
 - **Contre la terre, le bateau rebondit** (berge, île, rochers, banquise) : il repart vers le large avec une partie de sa vitesse, tangue un instant, une gerbe d'écume jaillit au point de contact et un petit « bonk » se fait entendre. Il ne peut plus rester coincé (test qui pousse le bateau contre six rives dans toutes les directions). Réglages : `SHIP_BOUNCE` dans `data.ts`.
 - La rivière ne touche pas le fleuve : avec la barque, on bute à l'entrée du lac ; avec le bateau à moteur, on bute à l'entrée du fleuve. (Il y avait une écluse quand la rivière traversait le fleuve ; elle a disparu avec le nouveau tracé.)
-- **Ports** : un par zone. Près d'un port (bouton ⚓ ou touche P), on se téléporte vers le port d'une zone débloquée ; le bateau change à l'arrivée. Le menu du port accueillera la boutique.
+- **Ports et amarrage** : un ponton par zone, collé à la côte (sauf la mer et l'océan, sur flotteurs), avec une tête en T et deux bittes. On heurte les pontons comme la terre (rebond).
+  - Près d'un ponton : bouton « ⚓ S'amarrer » ou touche P. Le bateau glisse à sa place le long de la tête (s'il est collé au ponton, il recule d'abord, pivote, puis accoste), deux cordes volent jusqu'aux bittes et se tendent.
+  - **Amarré, et seulement amarré**, on peut utiliser le port (P ouvre son menu). Le bateau ne bouge plus. « ⛵ Larguer » (touche L) : les cordes reviennent à bord et on repart.
+  - Se téléporter vers un autre port : on y arrive **déjà amarré**. Une nouvelle partie commence amarrée à la ville de départ. La sauvegarde retient `moored`.
+  - **Toute nouvelle fonctionnalité de port s'ajoute comme service** dans `portServices.ts` (+ sa section dans `PortMenu.svelte`) : elle n'est alors accessible qu'amarré, comme voulu. Le raccourci « Y aller » après l'achat d'un bateau ne s'affiche qu'amarré.
 - **Acheter un bateau ne téléporte plus** : une annonce propose d'aller au port de la nouvelle zone.
 
 | Zone | Bateau | Bateau à posséder | Difficulté | Valeur × |
@@ -126,12 +133,12 @@ Note : la demande initiale disait « péniche sur l'océan ». Une péniche est 
 
 - Naviguer : ZQSD, WASD ou flèches (le haut de l'écran est le nord de la carte).
 - Pêcher : bouton « Pêcher », E ou Espace (le bateau s'arrête et le pingouin lance sa ligne depuis le bastingage).
-- Port : bouton ⚓ ou P, près d'un port.
+- S'amarrer / ouvrir le port : bouton ⚓ ou P. Larguer les amarres : bouton ⛵ ou L.
 - Carnet : 📖 ou C. Menu : Échap ou ☰.
 
 ## État actuel et suite
 
-Fait (PR #1 à #15) : socle, moteur de dés, pêche animée, une carte par zone, 100 poissons, pingouin, ambiance et musique, menu, équipement visible, carnet des poissons, guide débutant. Puis : **monde ouvert** (une seule carte, navigation, bateau qui se transforme, ports et téléportation), **ouverture du marécage, des tropiques et du pôle** (60 poissons, décor, équilibrage), et **nouveau tracé** : lac au nord comme source du fleuve, rivière à l'ouest seulement, ville de départ tout à l'ouest. Puis sillage, mouettes, rebond du bateau, **poissons runiques**, **végétation des rives**, et **monde vivant** (animaux et effets d'ambiance).
+Fait (PR #1 à #18) : socle, moteur de dés, pêche animée, une carte par zone, 100 poissons, pingouin, ambiance et musique, menu, équipement visible, carnet des poissons, guide débutant. Puis : **monde ouvert** (une seule carte, navigation, bateau qui se transforme, ports et téléportation), **ouverture du marécage, des tropiques et du pôle** (60 poissons, décor, équilibrage), et **nouveau tracé** : lac au nord comme source du fleuve, rivière à l'ouest seulement, ville de départ tout à l'ouest. Puis sillage, mouettes, rebond du bateau, **poissons runiques**, **végétation des rives**, **monde vivant** (animaux et effets d'ambiance), gros yeux, et **pontons et amarrage**.
 
 **Prochaines étapes :**
 1. La boutique dans le menu des ports (aujourd'hui on achète dans la page `/labo`).

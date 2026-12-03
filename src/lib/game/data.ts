@@ -102,7 +102,22 @@ export const SHIP_BOUNCE = {
 /** Taille du monde : une unité de jeu vaut 1 / WORLD_SCALE pixel du dessin de la carte. */
 export const WORLD_SCALE = 0.5;
 /** Distance (unités) à laquelle on peut entrer dans un port. */
-export const PORT_RADIUS = 9;
+
+/**
+ * Amarrage aux pontons. On s'amarre quand le bateau est assez près de sa place
+ * le long du ponton ; il y glisse doucement, puis une corde est lancée et
+ * attachée à la bitte. On ne peut utiliser le port qu'amarré.
+ */
+export const MOORING = {
+	/** Distance maximale entre le bateau et sa place d'amarrage (en plus de la demi-longueur de la coque). */
+	range: 7,
+	/** Le bateau glisse jusqu'à sa place (secondes). */
+	approachTime: 1.3,
+	/** Les cordes volent jusqu'aux bittes et se tendent. */
+	tieTime: 1.1,
+	/** Larguer les amarres : les cordes reviennent à bord. */
+	untieTime: 0.8
+};
 
 /** Faces possibles d'un dé, du plus petit au plus gros. Améliorer un dé le fait monter d'un cran. */
 export const DIE_FACES = [4, 6, 8, 10, 12, 20] as const;
@@ -145,6 +160,13 @@ export const BOATS: EquipmentTier[] = [
 	{ label: 'Cargo', cost: 8000 },
 	{ label: 'Chalutier hauturier', cost: 60000 }
 ];
+
+/** Nom d'un bateau avec son article (« la Péniche », « le Cargo »). */
+const FEMININE_BOATS = ['Barque', 'Péniche'];
+export function boatWithArticle(level: number): string {
+	const label = BOATS[level].label;
+	return `${FEMININE_BOATS.includes(label) ? 'la' : 'le'} ${label}`;
+}
 
 /** Prix pour ajouter un dé (d4) : dépend du nombre de dés déjà possédés. */
 export function addDieCost(diceCount: number): number {
