@@ -79,6 +79,26 @@ export const SHIP_ACCELERATION = 8;
 export const SHIP_TURN_RATE = 2.6;
 /** En dessous de cette vitesse, le bateau est à l'arrêt (on peut pêcher). */
 export const SHIP_STOP_SPEED = 0.4;
+/**
+ * Rebond contre la terre (berge, île, rochers, banquise). Le bateau repart à
+ * l'opposé du choc avec une partie de sa vitesse. Contre une zone fermée, il
+ * s'arrête simplement (message « il te faut tel bateau »).
+ */
+export const SHIP_BOUNCE = {
+	/** Part de la vitesse d'impact renvoyée vers le large (0 = s'arrête, 1 = rebond parfait). */
+	restitution: 0.55,
+	/** Vitesse minimale de recul après un choc (unités/s), pour toujours se décoller de la rive. */
+	minSpeed: 1.5,
+	/** La vitesse le long de la rive est un peu freinée par le frottement. */
+	friction: 0.8,
+	/** Vitesse d'impact à partir de laquelle on joue l'animation et le son (unités/s). */
+	minImpact: 1.2,
+	/** Pas deux animations de choc à moins de ce délai (secondes). */
+	cooldown: 0.35,
+	/** Durée de l'animation de choc (secondes) et inclinaison maximale du bateau (radians). */
+	animTime: 0.6,
+	tilt: 0.14
+};
 /** Taille du monde : une unité de jeu vaut 1 / WORLD_SCALE pixel du dessin de la carte. */
 export const WORLD_SCALE = 0.5;
 /** Distance (unités) à laquelle on peut entrer dans un port. */

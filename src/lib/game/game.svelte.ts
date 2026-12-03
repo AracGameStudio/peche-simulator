@@ -1,7 +1,9 @@
 import { loadFromStorage, newGame, writeToStorage, clearStorage, type SaveData } from './save';
-import { PORT_RADIUS, SHIP_STOP_SPEED, boatCanEnter, type ZoneId } from './data';
+import { PORT_RADIUS, SHIP_BOUNCE, SHIP_STOP_SPEED, ZONE_BOATS, boatCanEnter, type ZoneId } from './data';
 import { portNear, type Port } from './map';
 import { stepShip, type Motion } from './navigation';
+import { playBump } from './audio';
+import type { Vec2 } from './map';
 import type { MoveInput } from './movement';
 import { fishingSpot } from './world';
 
@@ -17,6 +19,8 @@ export class Game {
 	motion = $state<Motion>({ vx: 0, vz: 0 });
 	/** Dernière zone fermée contre laquelle on a buté, et quand. */
 	blocked = $state<{ zone: ZoneId; at: number } | null>(null);
+	/** Dernier choc contre la terre (pour l'animation : tangage, écume). */
+	bump = $state<{ id: number; time: number; strength: number; normal: Vec2; at: Vec2 } | null>(null);
 	#timer: ReturnType<typeof setInterval> | undefined;
 
 	readonly speed = $derived(Math.hypot(this.motion.vx, this.motion.vz));
@@ -60,6 +64,15 @@ export class Game {
 			// Nouvelle zone : le bateau se transforme, le pingouin reprend sa place au bastingage.
 			this.data.zone = result.zone;
 			this.data.player = fishingSpot(result.zone);
+		}
+		// Choc assez fort contre la terre : animation et son (pas plus d'un toutes les `cooldown` s).
+		if (result.bump && result.bump.strength >= SHIP_BOUNCE.minImpact) {
+			const now = performance.now();
+			if (!this.bump || now - this.bump.time > SHIP_BOUNCE.cooldown * 1000) {
+				const intensity = result.bump.strength / ZONE_BOATS[this.data.zone].maxSpeed;
+				this.bump = { id: (this.bump?.id ?? 0) + 1, time: now, ...result.bump, strength: intensity };
+				playBump(intensity);
+			}
 		}
 		if (result.blocked) {
 			const now = performance.now();
