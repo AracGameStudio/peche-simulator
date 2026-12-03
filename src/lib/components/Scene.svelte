@@ -11,6 +11,7 @@
 	import World from './World.svelte';
 	import BoatSplash from './BoatSplash.svelte';
 	import { MAPS } from '$lib/game/world';
+	import { SHIP_BOUNCE } from '$lib/game/data';
 	import type { MoveInput } from '$lib/game/movement';
 	import type { Game } from '$lib/game/game.svelte';
 	import type { Keyboard } from '$lib/game/input.svelte';
@@ -43,6 +44,7 @@
 		time += delta;
 		// Pendant une pêche ou dans un menu, on lâche la barre : le bateau s'arrête.
 		game.sail(sailing && !fishing.busy ? keyboard.state : NO_INPUT, delta);
+		updateShake();
 
 		const k = firstFrame ? 1 : 1 - Math.exp(-delta * 2);
 		firstFrame = false;
@@ -75,6 +77,27 @@
 
 	// Le bateau tangue doucement, d'autant moins qu'il est gros.
 	const sway = $derived(0.5 / map.hull.length);
+
+	/**
+	 * Choc contre la terre : le bateau oscille en s'écartant de la rive, de moins
+	 * en moins pendant SHIP_BOUNCE.animTime. On ramène la direction du choc dans le
+	 * repère du bateau pour savoir s'il pique du nez ou gîte sur le côté.
+	 */
+	let shake = $state({ pitch: 0, roll: 0, lift: 0 });
+	function updateShake() {
+		const bump = game.bump;
+		const t = bump ? (performance.now() - bump.time) / 1000 : Infinity;
+		if (!bump || t > SHIP_BOUNCE.animTime) {
+			if (shake.pitch !== 0 || shake.roll !== 0 || shake.lift !== 0) shake = { pitch: 0, roll: 0, lift: 0 };
+			return;
+		}
+		const decay = Math.pow(1 - t / SHIP_BOUNCE.animTime, 2) * Math.min(1, 0.4 + bump.strength);
+		const wobble = Math.sin(t * 24) * decay * SHIP_BOUNCE.tilt;
+		const { heading } = game.data.ship;
+		const along = bump.normal.x * Math.cos(heading) - bump.normal.z * Math.sin(heading);
+		const across = bump.normal.x * Math.sin(heading) + bump.normal.z * Math.cos(heading);
+		shake = { pitch: along * wobble, roll: -across * wobble, lift: Math.abs(wobble) * 0.3 };
+	}
 </script>
 
 <T.PerspectiveCamera makeDefault fov={45} far={400} bind:ref={camera} />
@@ -89,11 +112,20 @@
 	<Gulls {zone} />
 </T.Group>
 
+<!-- Gerbe d'écume là où la coque a touché la rive. -->
+{#if game.bump}
+	{#key game.bump.id}
+		<T.Group position={[game.bump.at.x, 0, game.bump.at.z]}>
+			<BoatSplash size={2.4} />
+		</T.Group>
+	{/key}
+{/if}
+
 <T.Group position={[ship.x, 0, ship.z]} rotation.y={ship.heading}>
 	<T.Group
-		position.y={Math.sin(time * 1.3) * 0.04}
-		rotation.x={Math.sin(time * 1.1) * sway * 0.15}
-		rotation.z={Math.sin(time * 0.8) * sway * 0.1}
+		position.y={Math.sin(time * 1.3) * 0.04 + shake.lift}
+		rotation.x={Math.sin(time * 1.1) * sway * 0.15 + shake.roll}
+		rotation.z={Math.sin(time * 0.8) * sway * 0.1 + shake.pitch}
 	>
 		{#key zone}
 			<Boat {zone} />

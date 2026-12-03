@@ -121,6 +121,32 @@ export function playSplash() {
 	noise.start(now);
 }
 
+/**
+ * Choc doux de la coque contre la rive : un « bonk » de bois grave et un petit
+ * clapotis. `intensity` va de 0 (frôlement) à 1 (choc à pleine vitesse).
+ */
+export function playBump(intensity: number) {
+	if (!context || !master) return;
+	const ctx = context;
+	const now = ctx.currentTime;
+	const volume = 0.1 + 0.15 * Math.min(1, Math.max(0, intensity));
+	tone(ctx, 43, now, 0.25, volume, 'triangle');
+	tone(ctx, 50, now + 0.01, 0.12, volume * 0.5, 'sine');
+	const length = Math.floor(ctx.sampleRate * 0.25);
+	const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+	const data = buffer.getChannelData(0);
+	for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 3);
+	const noise = ctx.createBufferSource();
+	noise.buffer = buffer;
+	const filter = ctx.createBiquadFilter();
+	filter.type = 'lowpass';
+	filter.frequency.value = 900;
+	const gain = ctx.createGain();
+	gain.gain.value = volume * 0.8;
+	noise.connect(filter).connect(gain).connect(master);
+	noise.start(now + 0.02);
+}
+
 /** Petit roulement de cloches pour un record battu. */
 export function playRecord() {
 	if (!context || !master) return;

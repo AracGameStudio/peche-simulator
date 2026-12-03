@@ -74,6 +74,7 @@ Toutes les zones sont sur une seule carte (`docs/carte-monde.png`, tracée dans 
 
 - **Le bateau se transforme** en celui de la zone où l'on entre (une gerbe d'écume masque le changement). Les zones se chevauchent un peu à leurs frontières : on garde son bateau tant qu'on est dans le chevauchement, pour ne pas changer sans arrêt.
 - **Une zone sans le bon bateau est bloquée** : le bateau s'arrête à la limite et un message dit quel bateau il faut.
+- **Contre la terre, le bateau rebondit** (berge, île, rochers, banquise) : il repart vers le large avec une partie de sa vitesse, tangue un instant, une gerbe d'écume jaillit au point de contact et un petit « bonk » se fait entendre. Il ne peut plus rester coincé (test qui pousse le bateau contre six rives dans toutes les directions). Réglages : `SHIP_BOUNCE` dans `data.ts`.
 - La rivière ne touche pas le fleuve : avec la barque, on bute à l'entrée du lac ; avec le bateau à moteur, on bute à l'entrée du fleuve. (Il y avait une écluse quand la rivière traversait le fleuve ; elle a disparu avec le nouveau tracé.)
 - **Ports** : un par zone. Près d'un port (bouton ⚓ ou touche P), on se téléporte vers le port d'une zone débloquée ; le bateau change à l'arrivée. Le menu du port accueillera la boutique.
 - **Acheter un bateau ne téléporte plus** : une annonce propose d'aller au port de la nouvelle zone.
