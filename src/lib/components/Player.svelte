@@ -3,7 +3,7 @@
 	import type { BufferGeometry } from 'three';
 	import { Vector3 } from 'three';
 	import { CAST_DISTANCE } from '$lib/game/world';
-	import { JUMP_TIME, secondsSinceReveal } from '$lib/game/fishing';
+	import { JUMP_TIME, catchPose, secondsSinceReveal } from '$lib/game/fishing';
 	import { BAIT_KINDS, ROD_LOOKS } from '$lib/game/gear';
 	import BaitModel from './BaitModel.svelte';
 	import type { Game } from '$lib/game/game.svelte';
@@ -26,8 +26,10 @@
 	const holdingRod = $derived(
 		phase === 'casting' || phase === 'waiting' || phase === 'reeling' || (phase === 'result' && secondsSinceReveal(fishing.timeline) < JUMP_TIME * 0.5)
 	);
+	/** Ailerons levés pour présenter la prise : 0 = pose normale, 1 = bras en l'air (fishing.catchPose). */
+	const arms = $derived(phase === 'result' && fishing.current ? catchPose(secondsSinceReveal(fishing.timeline), fishing.current.rarity).arms : 0);
 	/** Le pingouin brandit sa prise au-dessus de sa tête. */
-	const celebrating = $derived(phase === 'result' && secondsSinceReveal(fishing.timeline) >= JUMP_TIME * 0.8);
+	const celebrating = $derived(arms > 0);
 
 	/** Angle de la canne (rotation X) : en arrière, puis fouettée vers l'avant, puis relevée au ferrage. */
 	const rodAngle = $derived.by(() => {
@@ -98,11 +100,11 @@
 	});
 
 	/** Nageoires : le long du corps, ou levées bien haut pour montrer la prise (avec un petit rebond). */
-	const flipperLift = $derived(celebrating ? 2.6 + Math.sin(time * 9) * 0.12 : Math.sin(bob) * 0.25);
+	const flipperLift = $derived(arms * (2.6 + Math.sin(time * 9) * 0.12) + (1 - arms) * Math.sin(bob) * 0.25);
 </script>
 
 <!-- Le pêcheur : un pingouin en ciré et chapeau de marin jaunes. Il regarde vers +z. -->
-<T.Group position={[player.x, deckY + Math.abs(Math.sin(bob)) * 0.08 + (celebrating ? Math.abs(Math.sin(time * 9)) * 0.06 : 0), player.z]} rotation.y={rotation}>
+<T.Group position={[player.x, deckY + Math.abs(Math.sin(bob)) * 0.08 + arms * Math.abs(Math.sin(time * 9)) * 0.06, player.z]} rotation.y={rotation}>
 	<!-- Pattes -->
 	{#each [-1, 1] as side (side)}
 		<T.Mesh position={[side * 0.15, 0.05, 0.12]} scale={[1, 0.45, 1.5]} castShadow>
