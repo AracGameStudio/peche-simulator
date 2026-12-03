@@ -18,6 +18,7 @@
 	import { ANIMATED_KINDS, DECOR_DEPTH_MATERIAL, DECOR_MATERIAL, buildDecorGeometry } from './decorMeshes';
 	import type { Ship } from '$lib/game/navigation';
 	import Port from './Port.svelte';
+	import CuteEye from './CuteEye.svelte';
 
 	/**
 	 * Le monde ouvert : un grand terrain plat peint d'après la carte (l'eau y est
@@ -247,6 +248,9 @@
 				<T.ConeGeometry args={[0.06, 0.15, 5]} />
 				<T.MeshStandardMaterial color="#f39c32" />
 			</T.Mesh>
+			{#each [-1, 1] as side (side)}
+				<CuteEye position={[side * 0.09, 1.08, 0.17]} rotation={[0, side * 0.4, 0]} size={0.075} offset={d.x % 5} simple />
+			{/each}
 		</T.Group>
 		{/if}
 {/snippet}

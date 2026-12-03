@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { T, useTask } from '@threlte/core';
 	import type { ZoneId } from '$lib/game/data';
+	import CuteEye from './CuteEye.svelte';
 
 	/** Mouettes qui tournent au-dessus du bateau, plus nombreuses en mer. */
 	let { zone }: { zone: ZoneId } = $props();
@@ -41,6 +42,9 @@
 			<T.SphereGeometry args={[0.18, 6, 4]} />
 			<T.MeshStandardMaterial color="#f4f6f7" flatShading />
 		</T.Mesh>
+		{#each [-1, 1] as side (side)}
+			<CuteEye position={[side * 0.065, 0.08, 0.35]} rotation={[-0.3, side * 0.75, 0]} size={0.055} offset={i * 1.3} simple />
+		{/each}
 		<T.Mesh position={[0, 0.02, 0.45]} rotation.x={Math.PI / 2}>
 			<T.ConeGeometry args={[0.035, 0.14, 4]} />
 			<T.MeshStandardMaterial color="#f0a830" />
