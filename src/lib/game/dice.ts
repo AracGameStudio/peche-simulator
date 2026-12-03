@@ -1,5 +1,5 @@
 import { RARITIES, RARITY_INFO, RUNIC, ZONES, RODS, BAITS, type Rarity, type ZoneId } from './data';
-import { pickSpecies, type Species } from './species';
+import { pickSpecies, SPECIES_BY_ID, type Species } from './species';
 import { rollMeasure, type Measure } from './measures';
 
 /** Renvoie un nombre dans [0, 1[. Injectable pour des tests déterministes. */
@@ -76,6 +76,8 @@ export interface Catch {
 	runic: boolean;
 	/** Valeur de vente de ce poisson-là (multipliée s'il est runique). */
 	value: number;
+	/** Poisson attiré par le banc dans lequel on pêchait. */
+	fromSchool: boolean;
 }
 
 /** Prix de vente d'un poisson, runique ou non. */
@@ -86,6 +88,14 @@ export function fishValue(baseValue: number, runic: boolean): number {
 export interface FishOptions {
 	/** Mode test du Labo : toutes les prises sont runiques. */
 	forceRunic?: boolean;
+	/** On pêche dans un banc (schools.ts) : son poisson et son attirance. */
+	school?: SchoolLure;
+}
+
+export interface SchoolLure {
+	speciesId: string;
+	/** Probabilité que le poisson du banc morde quand la rareté tombe sur la sienne. */
+	focus: number;
 }
 
 /**
@@ -105,7 +115,11 @@ export function fish(loadout: Loadout, zone: ZoneId, rng: Rng = Math.random, opt
 	const score = roll.values.reduce((sum, v) => sum + v, 0) + rodBonus;
 	const effectiveScore = score - ZONES[zone].difficulty;
 	const rarity = rarityForScore(effectiveScore);
-	const species = pickSpecies(zone, rarity, rng);
+	// Dans un banc : si la rareté est celle de son poisson, il mord le plus souvent.
+	// Hors d'un banc, aucun nombre de plus n'est tiré (les tirages restent les mêmes).
+	const lure = options.school;
+	const lured = !!lure && rng() < lure.focus && SPECIES_BY_ID[lure.speciesId]?.rarity === rarity;
+	const species = lured ? SPECIES_BY_ID[lure!.speciesId] : pickSpecies(zone, rarity, rng);
 	const measure = rollMeasure([species.reference.length, species.reference.weight], rng);
 	const runic = rollRunic(rng, options.forceRunic);
 	return {
@@ -120,7 +134,8 @@ export function fish(loadout: Loadout, zone: ZoneId, rng: Rng = Math.random, opt
 		fishId: species.id,
 		fishName: species.name,
 		runic,
-		value: fishValue(species.value, runic)
+		value: fishValue(species.value, runic),
+		fromSchool: lured
 	};
 }
 

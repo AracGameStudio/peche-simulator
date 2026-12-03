@@ -42,6 +42,14 @@ Tous les chiffres sont dans `src/lib/game/data.ts`. La page `/labo` (qui sert au
 - **Habits** du pingouin (`wardrobe.ts`, dessinés dans `Penguin.svelte`) : tête (chapeau de marin, bonnet, casquette, chapeau de paille), corps (ciré jaune, marinière, gilet de sauvetage, pull), cou (écharpe, nœud papillon), et « Rien » partout. Aperçu 3D qui tourne. Purement décoratifs, tous offerts pour l'instant (pas encore de boutique d'habits).
 - Les vieilles sauvegardes gardent leur équipement en main comme meilleur possédé, un sac vide et la tenue jaune d'origine.
 
+## Bancs de poissons et boussole
+
+- La **boussole** s'achète puis s'améliore dans la boutique (4 niveaux, `COMPASSES` dans `data.ts`). Sans elle, les bancs restent invisibles.
+- Chaque zone a **3 bancs** (cercle d'eau sombre, ombres de poissons qui tournent, bulles, un poisson qui saute). Ils changent de place toutes les 4 minutes et se dispersent après quelques prises.
+- Dans un banc, quand le lancer tombe sur la rareté de son poisson, c'est lui qui mord le plus souvent. Le banc ne change pas la rareté.
+- En haut à gauche, l'aiguille pointe le banc le plus proche, avec sa distance. Près d'un banc, une fiche en dit plus selon le niveau : rien (1), la rareté (2), l'espèce et le nombre restant (3), la chance par lancer (4).
+- Logique : `src/lib/game/schools.ts` (testée dans `schools.spec.ts`). Affichage : `Schools.svelte` et `CompassHud.svelte`.
+
 ## Carnet des poissons
 
 - Bouton 📖 ou touche `C` en jeu : les 160 poissons, rangés par zone (silhouette tant qu'ils ne sont pas pêchés), avec pour chacun la taille et le poids de référence, le nombre de prises, mâles et femelles, les records et les 10 dernières prises.

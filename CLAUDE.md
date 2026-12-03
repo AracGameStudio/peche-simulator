@@ -44,6 +44,7 @@ Avant chaque PR : `npm run check` et `npm test` doivent passer.
   - `fishModel.ts` : paramètres des modèles 3D des poissons (9 archétypes de corps, proportions, nageoires, couleurs) et taille affichée selon la longueur mesurée. Les maillages sont construits dans `src/lib/components/fish/` (géométries en cache, libérées quand plus rien ne les affiche).
   - `measures.ts` : taille et poids de référence, tirage du sexe/taille/poids, records.
   - `progression.ts` : enregistrer une prise, vendre (`sellFish`, `sellAll`, derrière `canSell`), places de l'inventaire (`inventoryFull`), acheter, voyager.
+  - `schools.ts` : **bancs de poissons** (place et poisson = fonction pure de la zone et de l'époque, banc où l'on est, le plus proche, attirance, ce que révèle la boussole, chance par lancer). Réglages : `SCHOOLS` et `COMPASSES` dans `data.ts`.
   - `equipment.ts` : équiper / déséquiper cannes, appâts et dés. `wardrobe.ts` : habits du pingouin (emplacements tête, corps, cou).
   - `save.ts` : sauvegarde localStorage (version 3 : position du bateau sur la carte) avec migration des anciennes sauvegardes (v1 et v2 : bateau remis au port de sa zone). Champs de l'inventaire : `bestRod`, `bestBait`, `spareDice`, `wardrobe` (absents des vieilles sauvegardes = équipement en main, sac vide, tenue jaune).
   - `fishing.ts` + `fishing.svelte.ts` : déroulé d'une pêche (lancer, attente, ferrage, résultat).
@@ -59,7 +60,7 @@ Avant chaque PR : `npm run check` et `npm test` doivent passer.
   - `audio.ts` : tous les sons synthétisés en Web Audio (aucun fichier audio).
   - `gear.ts` : apparence de l'équipement (couleur de canne, appât, dés).
   - `simulate.ts` : joueur automatique pour mesurer le rythme de progression.
-- `src/lib/components/` : scène 3D Threlte et interface (`fish/` modèles 3D des poissons, vignettes du carnet et visionneuse, `World.svelte` terrain et décor, `Port.svelte`, `PortMenu.svelte`, `Hud.svelte`, `MainMenu.svelte`, `FishBook.svelte`, `InventoryPanel.svelte`, `Player.svelte` (le pêcheur, qui dessine `Penguin.svelte` : le pingouin et ses habits, aussi utilisé par l'aperçu de l'inventaire), `Water.svelte`...).
+- `src/lib/components/` : scène 3D Threlte et interface (`fish/` modèles 3D des poissons, vignettes du carnet et visionneuse, `World.svelte` terrain et décor, `Port.svelte`, `PortMenu.svelte`, `Hud.svelte`, `MainMenu.svelte`, `FishBook.svelte`, `InventoryPanel.svelte`, `Schools.svelte` (bancs dans l'eau), `CompassHud.svelte` (boussole et fiche du banc), `Player.svelte` (le pêcheur, qui dessine `Penguin.svelte` : le pingouin et ses habits, aussi utilisé par l'aperçu de l'inventaire), `Water.svelte`...).
 - `src/routes/+page.svelte` : le jeu. `src/routes/labo/` : page « Labo » sans 3D qui partage la sauvegarde et **sert de boutique** pour l'instant.
 
 Conventions : la logique va dans `src/lib/game/` avec des tests, l'affichage dans les composants. Les fonctions aléatoires prennent un `rng` en paramètre pour être testables. Les touches clavier utilisent `e.code` (marche en AZERTY et QWERTY).
@@ -116,6 +117,16 @@ Note : la demande initiale disait « péniche sur l'océan ». Une péniche est 
 - **Équipement** : on garde toutes les cannes et tous les appâts achetés (le meilleur possédé suffit : on possède ceux d'avant), on choisit celui en main ; déséquiper = bambou / pain. Les dés se rangent dans le sac (`spareDice`) : au moins 1 lancé, 6 en tout au maximum. Un achat s'équipe tout de suite.
 - **Habits** : purement décoratifs, tous offerts au départ pour l'instant (`STARTER_CLOTHES`). Un nouvel habit = une entrée dans `CLOTHES` (`wardrobe.ts`) + son dessin dans `Penguin.svelte`.
 
+## Bancs de poissons et boussole
+
+- **Boussole** (achetée puis améliorée dans la boutique, `COMPASSES`, sauvegardée dans `compass`) : niveau 1 Boussole (250) montre les bancs et pointe le plus proche ; 2 Boussole graduée (2 500) dit la rareté ; 3 Boussole de navigateur (15 000) dit l'espèce et combien il en reste ; 4 Boussole d'astronome (80 000) donne la chance exacte par lancer. Chaque amélioration ajoute aussi un peu d'attirance (`focusBonus`).
+- **Sans boussole, pas de banc** : ils ne s'affichent pas et n'ont aucun effet.
+- **Bancs** : 3 par zone, dans l'eau libre de la zone (loin de la terre et des pontons), d'un poisson peu commun, rare, épique ou légendaire (jamais commun). Ils changent tous de place toutes les 4 minutes (`SCHOOLS.lifetime`) et se dispersent après quelques prises de leur poisson (`SCHOOLS.size`, compté en mémoire, pas sauvegardé).
+- **Effet** : le bateau dans le cercle du banc, quand le lancer tombe sur la rareté du poisson du banc, c'est lui qui mord avec la probabilité `focus` (75 % pour un peu commun à 45 % pour un légendaire, + bonus de la boussole). **Le banc ne change jamais la rareté** : il faut toujours le score pour l'attraper. Hors d'un banc, les tirages sont exactement les mêmes qu'avant. La bulle de prise affiche « 🧭 Du banc ».
+- Mesuré : pour le poisson visé, la chance passe d'environ 6 % à 30-50 % par lancer selon la rareté et le niveau de boussole.
+- Le joueur automatique (`simulate.ts`) n'achète pas la boussole (il ne navigue pas jusqu'aux bancs) : le rythme mesuré ne change pas.
+- En mode dev, `__game` dans la console donne la partie (par exemple pour placer le bateau dans un banc).
+
 ## Poissons et carnet
 
 - 160 espèces (20 par zone : 6 communs, 5 peu communs, 4 rares, 3 épiques, 2 légendaires). Dans une rareté, les premiers sortent plus souvent et valent moins.
@@ -147,7 +158,7 @@ Note : la demande initiale disait « péniche sur l'océan ». Une péniche est 
 
 ## État actuel et suite
 
-Fait (PR #1 à #18) : socle, moteur de dés, pêche animée, une carte par zone, 100 poissons, pingouin, ambiance et musique, menu, équipement visible, carnet des poissons, guide débutant. Puis : **monde ouvert** (une seule carte, navigation, bateau qui se transforme, ports et téléportation), **ouverture du marécage, des tropiques et du pôle** (60 poissons, décor, équilibrage), et **nouveau tracé** : lac au nord comme source du fleuve, rivière à l'ouest seulement, ville de départ tout à l'ouest. Puis sillage, mouettes, rebond du bateau, **poissons runiques**, **végétation des rives**, **monde vivant** (animaux et effets d'ambiance), gros yeux, **pontons et amarrage**, et **inventaire** (places limitées, vente, équipement, habits du pingouin).
+Fait (PR #1 à #18) : socle, moteur de dés, pêche animée, une carte par zone, 100 poissons, pingouin, ambiance et musique, menu, équipement visible, carnet des poissons, guide débutant. Puis : **monde ouvert** (une seule carte, navigation, bateau qui se transforme, ports et téléportation), **ouverture du marécage, des tropiques et du pôle** (60 poissons, décor, équilibrage), et **nouveau tracé** : lac au nord comme source du fleuve, rivière à l'ouest seulement, ville de départ tout à l'ouest. Puis sillage, mouettes, rebond du bateau, **poissons runiques**, **végétation des rives**, **monde vivant** (animaux et effets d'ambiance), gros yeux, **pontons et amarrage**, **inventaire** (places limitées, vente, équipement, habits du pingouin), et **bancs de poissons** avec la boussole.
 
 **Prochaines étapes :**
 1. La boutique dans le menu des ports (aujourd'hui on achète dans la page `/labo`).

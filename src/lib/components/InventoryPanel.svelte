@@ -3,7 +3,7 @@
 	 * Inventaire : les poissons pêchés (une place chacun), l'équipement possédé
 	 * (cannes, appâts, dés) et les habits du pingouin.
 	 */
-	import { BAITS, RARITY_INFO, RARITIES, RODS, MAX_DICE, type Rarity } from '$lib/game/data';
+	import { BAITS, COMPASSES, RARITY_INFO, RARITIES, RODS, MAX_DICE, type Rarity } from '$lib/game/data';
 	import { SPECIES_BY_ID } from '$lib/game/species';
 	import { fishValue } from '$lib/game/dice';
 	import { canSell, inventoryCapacity, inventoryCount, inventoryValue, sellAll, sellFish } from '$lib/game/progression';
@@ -227,7 +227,23 @@
 					{/each}
 				</div>
 			</section>
-			<p class="muted">Les nouvelles cannes, appâts et dés s'achètent pour l'instant au <a href="/labo">Labo</a>.</p>
+			<section>
+				<h3>Boussole <small>repère les bancs de poissons</small></h3>
+				{#if game.data.compass > 0}
+					<div class="item equipped">
+						<span class="name">🧭 {COMPASSES[game.data.compass].label} <small>niveau {game.data.compass} / {COMPASSES.length - 1}</small></span>
+						<span class="badge">Toujours active</span>
+					</div>
+					<ul class="reveals">
+						{#each COMPASSES.slice(1) as tier, i (i)}
+							<li class:locked={i + 1 > game.data.compass}>{i + 1 > game.data.compass ? '🔒' : '✓'} {tier.reveals}</li>
+						{/each}
+					</ul>
+				{:else}
+					<p class="muted">Pas encore de boussole : sans elle, les bancs de poissons restent invisibles.</p>
+				{/if}
+			</section>
+			<p class="muted">Les nouvelles cannes, appâts, dés et la boussole s'achètent pour l'instant au <a href="/labo">Labo</a>.</p>
 		{:else}
 			<div class="wardrobe">
 				<div class="mirror">
@@ -447,6 +463,15 @@
 		height: 8px;
 		border-radius: 4px;
 		box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.2);
+	}
+	.reveals {
+		margin: 6px 0 0;
+		padding-left: 4px;
+		list-style: none;
+		font-size: 0.88rem;
+	}
+	.reveals .locked {
+		color: #a59a86;
 	}
 	.badge {
 		font-size: 0.8rem;

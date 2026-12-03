@@ -5,7 +5,7 @@ import { atBerth } from './mooring';
 import { migrateFishId } from './species';
 import { LOG_LIMIT, type CatchEntry, type SpeciesStats } from './measures';
 import { newWardrobe, parseWardrobe, type Wardrobe } from './wardrobe';
-import { STARTING_DICE, ZONE_IDS, DIE_FACES, RODS, BAITS, BOATS, MAX_DICE, boatCanEnter, type ZoneId } from './data';
+import { STARTING_DICE, ZONE_IDS, DIE_FACES, RODS, BAITS, BOATS, MAX_DICE, boatCanEnter, COMPASSES, type ZoneId } from './data';
 
 export const SAVE_KEY = 'peche-simulator:save';
 /** v3 : monde ouvert, on retient la position du bateau sur la carte. */
@@ -31,6 +31,8 @@ export interface SaveData {
 	/** Meilleure canne et meilleur appât possédés (on possède aussi tous ceux d'avant). */
 	bestRod: number;
 	bestBait: number;
+	/** Niveau de la boussole (0 = pas de boussole), voir COMPASSES. */
+	compass: number;
 	/** Habits du pingouin. */
 	wardrobe: Wardrobe;
 	boat: number;
@@ -64,6 +66,7 @@ export function newGame(): SaveData {
 		bait: 0,
 		bestRod: 0,
 		bestBait: 0,
+		compass: 0,
 		wardrobe: newWardrobe(),
 		boat: 0,
 		zone: 'riviere',
@@ -152,7 +155,8 @@ function parseGear(data: Record<string, unknown>) {
 	const bait = isLevel(data.bait, BAITS.length - 1) ? data.bait : 0;
 	const bestRod = isLevel(data.bestRod, RODS.length - 1) ? Math.max(data.bestRod, rod) : rod;
 	const bestBait = isLevel(data.bestBait, BAITS.length - 1) ? Math.max(data.bestBait, bait) : bait;
-	return { dice, spareDice, rod, bait, bestRod, bestBait, wardrobe: parseWardrobe(data.wardrobe) };
+	const compass = isLevel(data.compass, COMPASSES.length - 1) ? data.compass : 0;
+	return { dice, spareDice, rod, bait, bestRod, bestBait, compass, wardrobe: parseWardrobe(data.wardrobe) };
 }
 
 function parseShip(value: unknown): Ship | null {

@@ -36,7 +36,8 @@ export function simulate(casts: number, rng: Rng = Math.random): { state: SaveDa
 		let bought = true;
 		while (bought) {
 			const offers = upgradeOffers(state)
-				.filter((o) => o.cost !== null && o.cost <= state.money)
+				// Le joueur automatique ne navigue pas jusqu'aux bancs : la boussole ne lui servirait à rien.
+				.filter((o) => o.id !== 'compass' && o.cost !== null && o.cost <= state.money)
 				.sort((a, b) => (a.cost ?? 0) - (b.cost ?? 0));
 			bought = offers.length > 0 && buy(state, offers[0].id);
 			if (bought) {

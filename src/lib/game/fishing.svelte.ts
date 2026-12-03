@@ -3,6 +3,7 @@ import { fish, type Catch } from './dice';
 import { JUMP_TIME, isBusy, randomWait, resultDuration, secondsSinceReveal, timelineAt, type FishingTimeline } from './fishing';
 import { playCatchJingle, playRecord, playRunicJingle, playSplash, unlockAudio } from './audio';
 import { labo } from './labo.svelte';
+import { schoolFocus } from './schools';
 import type { RecordKind } from './measures';
 import type { Game } from './game.svelte';
 
@@ -20,6 +21,7 @@ export class Fishing {
 	#wait = 0;
 	#game: Game | null = null;
 	#revealed = true;
+	#schoolId: string | null = null;
 
 	get busy() {
 		return isBusy(this.timeline.phase);
@@ -47,7 +49,11 @@ export class Fishing {
 			return false;
 		}
 		unlockAudio(); // on est dans un clic ou une touche : le navigateur autorise le son
-		const result = fish(game.data, game.data.zone, Math.random, { forceRunic: labo.forceRunic });
+		// Dans un banc (il faut une boussole pour en voir), son poisson mord plus souvent.
+		const school = game.school;
+		this.#schoolId = school?.id ?? null;
+		const lure = school ? { speciesId: school.speciesId, focus: schoolFocus(school, game.data.compass) } : undefined;
+		const result = fish(game.data, game.data.zone, Math.random, { forceRunic: labo.forceRunic, school: lure });
 		this.#game = game;
 		this.#revealed = false;
 		this.isNew = false;
@@ -63,6 +69,7 @@ export class Fishing {
 		if (this.#revealed || !this.current || !this.#game) return;
 		this.#revealed = true;
 		const outcome = recordCatch(this.#game.data, this.current);
+		if (this.current.fromSchool && this.#schoolId) this.#game.schoolCatch(this.#schoolId);
 		this.isNew = outcome.isNew;
 		this.records = outcome.records;
 		this.#game.save();

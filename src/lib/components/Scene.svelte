@@ -14,6 +14,7 @@
 	import Weather from './Weather.svelte';
 	import MooringRopes from './MooringRopes.svelte';
 	import Wildlife from './wildlife/Wildlife.svelte';
+	import Schools from './Schools.svelte';
 	import { MAPS } from '$lib/game/world';
 	import { SHIP_BOUNCE } from '$lib/game/data';
 	import type { MoveInput } from '$lib/game/movement';
@@ -128,6 +129,7 @@
 <Water {zone} {ship} />
 <World {ship} />
 <Wildlife {ship} />
+<Schools {game} />
 <Weather {zone} {ship} />
 <MooringRopes {game} />
 

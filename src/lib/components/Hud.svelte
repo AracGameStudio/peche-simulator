@@ -7,6 +7,7 @@
 	import { PORTS } from '$lib/game/map';
 	import { MAPS } from '$lib/game/world';
 	import FishViewer from './fish/FishViewer.svelte';
+	import CompassHud from './CompassHud.svelte';
 	import { captionFor } from '$lib/game/captions';
 	import { RECORD_LABELS, SEX_LABEL, SEX_SYMBOL, formatLength, formatWeight } from '$lib/game/measures';
 	import { JUMP_TIME } from '$lib/game/fishing';
@@ -135,6 +136,7 @@
 	<div class="wallet">
 		<div class="money">🪙 {money(game.data.money)}</div>
 		<button class="bag" class:full onclick={oninventory} title="Inventaire (I)">🎒 {fishCount} / {capacity} <kbd>I</kbd></button>
+		<CompassHud {game} />
 	</div>
 	{#if fullNotice}
 		{#key fishing.blockedAt}
@@ -225,6 +227,7 @@
 					<span class="rarity">{info.label}</span>
 					{#if c.runic}<span class="runic-tag">✨ Runique</span>{/if}
 					{#if fishing.isNew}<span class="new">Nouveau !</span>{/if}
+					{#if c.fromSchool}<span class="school-tag">🧭 Du banc</span>{/if}
 				</div>
 				<div class="name">{c.fishName} !</div>
 				<div class="measure">
@@ -279,6 +282,14 @@
 		flex-direction: column;
 		align-items: flex-start;
 		gap: 8px;
+	}
+	.school-tag {
+		padding: 2px 8px;
+		border-radius: 999px;
+		background: #2f8f8a;
+		color: #fff;
+		font-weight: 800;
+		font-size: 0.75rem;
 	}
 	.bag {
 		pointer-events: auto;

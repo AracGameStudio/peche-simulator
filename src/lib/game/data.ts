@@ -113,6 +113,41 @@ export const INVENTORY = {
 };
 
 /**
+ * Boussole : elle révèle les bancs de poissons, puis, à chaque amélioration,
+ * en dit plus sur ce qu'ils contiennent. Niveau 0 = pas de boussole.
+ * `focus` s'ajoute à l'attirance du banc (voir SCHOOLS.focus).
+ */
+export const COMPASSES: (EquipmentTier & { reveals: string; focusBonus: number })[] = [
+	{ label: 'Pas de boussole', cost: 0, reveals: '', focusBonus: 0 },
+	{ label: 'Boussole', cost: 250, reveals: 'Montre les bancs de poissons et indique le plus proche.', focusBonus: 0 },
+	{ label: 'Boussole graduée', cost: 2500, reveals: 'Dit la rareté du poisson de chaque banc.', focusBonus: 0.05 },
+	{ label: 'Boussole de navigateur', cost: 15000, reveals: "Dit l'espèce du banc et combien il en reste.", focusBonus: 0.1 },
+	{ label: "Boussole d'astronome", cost: 80000, reveals: 'Donne ta chance exacte de le pêcher à chaque lancer.', focusBonus: 0.15 }
+];
+
+/**
+ * Bancs de poissons : sans boussole, on ne les voit pas et ils n'ont aucun effet.
+ * Dans un banc, quand le lancer tombe sur la rareté du poisson du banc, c'est lui
+ * qui mord avec la probabilité `focus` (+ bonus de la boussole) ; sinon, tirage normal.
+ * Un banc se disperse après `size` prises de son poisson, et tous les bancs
+ * changent de place toutes les `lifetime` secondes.
+ */
+export const SCHOOLS = {
+	perZone: 3,
+	lifetime: 240,
+	/** Rayon d'un banc selon la zone (les rivières sont étroites). */
+	radius: { riviere: 3, lac: 6, fleuve: 4.5, mer: 8, marecage: 5, ocean: 9, tropiques: 5.5, pole: 6 } as Record<ZoneId, number>,
+	/** Chance de chaque rareté d'avoir son banc (pas de banc de poissons communs). */
+	rarityWeight: { commun: 0, 'peu-commun': 40, rare: 34, epique: 20, legendaire: 6 } as Record<Rarity, number>,
+	/** Attirance de base : les poissons rares se laissent moins guider. */
+	focus: { commun: 0.8, 'peu-commun': 0.75, rare: 0.65, epique: 0.55, legendaire: 0.45 } as Record<Rarity, number>,
+	/** Nombre de poissons du banc avant qu'il se disperse. */
+	size: { commun: 8, 'peu-commun': 6, rare: 5, epique: 4, legendaire: 3 } as Record<Rarity, number>,
+	/** Distance minimale entre un banc et un ponton. */
+	dockClearance: 14
+};
+
+/**
  * Amarrage aux pontons. On s'amarre quand le bateau est assez près de sa place
  * le long du ponton ; il y glisse doucement, puis une corde est lancée et
  * attachée à la bitte. On ne peut utiliser le port qu'amarré.
